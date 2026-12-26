@@ -34,6 +34,15 @@ label{font-size:.8rem;color:var(--mute);flex:1;min-width:0}
 .item small{display:block;color:var(--mute)}
 .item button{width:auto;padding:4px 12px}
 summary{margin-top:24px;font-weight:600}
+.exb{margin-bottom:24px}
+.exh{display:flex;gap:12px;align-items:center;color:var(--kc);font-size:1.15rem}
+.exh img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--card);flex:none}
+.exb textarea{background:none;border:0;padding:8px 0;color:var(--mute);resize:vertical}
+.set{display:grid;grid-template-columns:36px 1fr 1fr 40px;gap:8px;align-items:center;padding:6px;border-radius:8px}
+.set:nth-of-type(odd){background:var(--card)}
+.set input{background:none;border:0;padding:6px;font-size:1.1rem}
+.set button{background:none;color:var(--mute);padding:4px}
+.th{color:var(--mute);font-size:.8rem}
 </style></head><body><main>
 <div class="row"><button id="tm">Mad</button><button class="sec" id="tt">Træning</button><button class="sec" id="tu">Muskler</button></div>
 <div class="row"><button class="sec" id="prev" aria-label="Forrige dag">‹</button><input type="date" id="date" aria-label="Dato"><button class="sec" id="next" aria-label="Næste dag">›</button></div>
@@ -166,7 +175,18 @@ $('photo').onchange=async e=>{
 function training(){
  S.train??={};
  const day=$('date').value,list=S.train[day]||[],name=$('ex').value.trim();
- $('sets').replaceChildren(...list.map((x,i)=>{const d=el('div'),t=el('span',x.name),b=el('button','×');d.className='item';b.className='sec';b.setAttribute('aria-label','Slet sæt');t.append(el('small',x.kg+' kg × '+x.reps));b.onclick=()=>{list.splice(i,1);save();training()};d.append(t,b);return d}));
+ $('sets').replaceChildren(...[...new Set(list.map(x=>x.name))].map(n=>{
+  const box=el('section'),head=el('div'),img=el('img'),note=el('textarea');box.className='exb';head.className='exh';img.alt='';
+  head.append(img,el('strong',n));
+  load().then(d=>{const x=d.find(x=>x.name===n);if(x)img.src=DB+'exercises/'+x.images[0]}).catch(()=>{});
+  S.notes??={};note.rows=1;note.placeholder='Tilføj note, fx reb';note.setAttribute('aria-label','Note til '+n);note.value=S.notes[n]||'';note.oninput=()=>{S.notes[n]=note.value;save()};
+  const th=el('div');th.className='set th';th.append(el('span','Sæt'),el('span','Kg'),el('span','Reps'),el('span'));
+  box.append(head,note,th);
+  list.filter(x=>x.name===n).forEach((x,i)=>{const r=el('div'),del=el('button','×');r.className='set';r.append(el('b',i+1));
+   ['kg','reps'].forEach(k=>{const inp=el('input');inp.value=x[k];inp.inputMode='decimal';inp.setAttribute('aria-label',k+' sæt '+(i+1));inp.onchange=()=>{x[k]=Math.max(0,parseFloat(inp.value.replace(',','.'))||0);inp.value=x[k];save()};r.append(inp)});
+   del.setAttribute('aria-label','Slet sæt '+(i+1));del.onclick=()=>{list.splice(list.indexOf(x),1);save();training()};r.append(del);box.append(r)});
+  const add=el('button','+ Tilføj sæt');add.className='sec';add.onclick=()=>{list.push({...list.filter(x=>x.name===n).pop()});save();training()};box.append(add);
+  return box}));
  if(!list.length)$('sets').append(el('p','Ingen sæt denne dag. Tilføj dit første nedenfor.'));
  const prev=Object.keys(S.train).filter(d=>d<day&&S.train[d].some(x=>x.name===name)).sort().pop();
  $('last').textContent=prev?'Sidst: '+S.train[prev].filter(x=>x.name===name).map(x=>x.kg+' kg × '+x.reps).join(', '):'';
