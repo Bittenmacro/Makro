@@ -35,20 +35,52 @@ label{font-size:.8rem;color:var(--mute);flex:1;min-width:0}
 .item button{width:auto;padding:4px 12px}
 summary{margin-top:24px;font-weight:600}
 </style></head><body><main>
+<div class="row"><button id="tm">Mad</button><button class="sec" id="tt">Træning</button><button class="sec" id="tu">Muskler</button></div>
 <div class="row"><button class="sec" id="prev" aria-label="Forrige dag">‹</button><input type="date" id="date" aria-label="Dato"><button class="sec" id="next" aria-label="Næste dag">›</button></div>
-<div class="top"><div id="week"></div><div id="kcal"></div><div class="bar"><i id="kb" style="background:var(--kc)"></i></div><div id="bars"></div></div>
+<div id="food"><div class="top"><div id="week"></div><div id="kcal"></div><div class="bar"><i id="kb" style="background:var(--kc)"></i></div><div id="bars"></div></div>
 <h2>Spist</h2><div id="log"></div>
+<div class="row"><button class="sec" id="yday">Kopier gårsdagen</button></div>
 <h2>Tilføj mad</h2>
+<div class="row"><input id="bq" type="search" autocomplete="off" placeholder="Søg råvare, fx mel" aria-label="Søg råvare"></div>
+<div id="bh"></div><p id="bi" style="font-weight:600"></p>
 <div class="row"><label>Tag et billede af stregkoden<input type="file" id="photo" accept="image/*" capture="environment"></label></div>
 <div class="row"><input id="code" inputmode="numeric" placeholder="Eller skriv stregkoden" aria-label="Stregkode"><button id="find">Slå op</button></div>
 <div class="row"><select id="saved" aria-label="Gemte fødevarer"></select></div>
-<div class="row"><label>Navn<input id="name"></label><label>Gram spist<input id="g" inputmode="decimal" value="100"></label></div>
+<div class="row"><label>Navn<input id="name"></label></div>
+<div class="row"><label>Mængde<input id="g" inputmode="decimal" value="100"></label><label>Mål<select id="u"><option value="g">gram</option><option value="ml">ml</option><option value="tsk">teske</option><option value="spsk">spiseske</option><option value="dl">dl</option><option value="cup">cup</option><option value="stk">stk</option><option value="skive">skive</option><option value="scoop">scoop</option></select></label><label>Gram pr. mål<input id="gp" inputmode="decimal" value="1"></label></div>
 <p style="margin:4px 0;color:var(--mute)">Næringsindhold pr. 100 g:</p>
 <div class="row"><label>kcal<input id="c" inputmode="decimal"></label><label>Protein<input id="p" inputmode="decimal"></label><label>Kulhydrat<input id="k" inputmode="decimal"></label><label>Fedt<input id="f" inputmode="decimal"></label></div>
 <div class="row"><button id="add">Tilføj</button></div>
 <p id="msg" role="status"></p>
 <details><summary>Dine daglige mål</summary><div class="row"><label>kcal<input id="mc" inputmode="decimal"></label><label>Protein<input id="mp" inputmode="decimal"></label><label>Kulhydrat<input id="mk" inputmode="decimal"></label><label>Fedt<input id="mf" inputmode="decimal"></label></div><button id="goal">Gem mål</button></details>
-<details><summary>Backup</summary><p>Kopiér teksten og gem den i dine noter. Indsæt den igen og tryk Gendan, hvis data forsvinder.</p><textarea id="bk" rows="4" aria-label="Backuptekst"></textarea><div class="row"><button class="sec" id="exp">Vis backup</button><button class="sec" id="imp">Gendan</button></div></details>
+</div>
+<div id="train" hidden>
+<div id="live" hidden class="top" style="text-align:center"><div id="ln"></div><div id="clock" style="font-size:2.4rem;font-weight:700"></div><div id="lex" style="text-align:left"></div><button id="stop">Afslut træning</button></div>
+<div class="row" style="margin-top:12px"><button id="empty">Start tom træning</button></div>
+<h2>Mine planer</h2><div id="plans"></div>
+<div class="row"><input id="pn" placeholder="Plannavn, fx Overkrop" aria-label="Plannavn"><button id="ps">Gem</button></div>
+<p id="pmsg" style="color:var(--mute);margin:4px 0">Gem gemmer dagens øvelser som en plan.</p>
+<h2>Dagens træning</h2><div id="sets"></div>
+<h2>Kondi</h2><div id="clist"></div>
+<div class="row"><select id="ct" aria-label="Kondiform"><option>Løbebånd</option><option>Crosstrainer</option><option>Motionscykel</option><option>Romaskine</option><option>Trappemaskine</option><option>Løb ude</option><option>Cykling ude</option><option>Gang</option><option>Svømning</option><option>Sjippetov</option><option>Andet</option></select></div>
+<div class="row"><label>Hastighed<input id="cs" inputmode="decimal"></label><label>Incline / niveau<input id="ci" inputmode="decimal"></label><label>Minutter<input id="cm" inputmode="decimal"></label></div>
+<div id="sw" style="font-size:2.4rem;font-weight:700;text-align:center">00:00</div>
+<div class="row"><button id="swb">Start stopur</button><button class="sec" id="cadd">Tilføj kondi</button></div>
+<p id="cmsg" role="status"></p>
+<h2>Tilføj sæt</h2>
+<div class="row"><label>Øvelse<input id="ex" type="search" autocomplete="off" placeholder="Søg, fx bænkpres eller squat"></label></div>
+<div id="hits"></div>
+<figure id="demo" hidden style="margin:8px 0;text-align:center"><img id="pic" alt="" style="width:100%;border-radius:14px"><figcaption id="cap"></figcaption></figure>
+<div class="row"><button class="sec" id="toplan">Læg øvelsen i planen</button></div>
+<p id="last" style="color:var(--mute);margin:4px 0"></p>
+<div class="row"><label>Kg<input id="kg" inputmode="decimal"></label><label>Reps<input id="reps" inputmode="numeric"></label></div>
+<div class="row"><button id="addset">Tilføj sæt</button></div>
+<p id="tmsg" role="status"></p>
+</div>
+<div id="muscle" hidden><h2>Trænede muskler</h2><div class="row"><button id="mday">Denne træning</button><button class="sec" id="mweek">Hele ugen</button></div><div id="map"></div><div id="scale" style="display:flex;margin:10px 0 2px"></div>
+<div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--mute)"><span>0</span><span>1–8</span><span>9–16</span><span>17–26+</span></div>
+<p id="mi" role="status" style="font-weight:600">Tryk på en muskel for at se antal sæt.</p><p id="un" style="color:var(--mute)"></p></div>
+<details><summary>Backup</summary><p>Kopier teksten og gem den i dine noter. Indsæt den igen og tryk Gendan, hvis data forsvinder.</p><textarea id="bk" rows="4" aria-label="Backuptekst"></textarea><div class="row"><button class="sec" id="exp">Vis backup</button><button class="sec" id="imp">Gendan</button></div></details>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
 <script>
@@ -70,9 +102,9 @@ function render(){
  const list=S.days[$('date').value]||[],t={c:0,p:0,k:0,f:0};
  $('log').replaceChildren();
  list.forEach((x,i)=>{K.forEach(n=>t[n]+=x[n]*x.g/100);
-  const d=el('div'),s=el('span',x.name+', '+x.g+' g'),b=el('button','×');d.className='item';b.className='sec';b.setAttribute('aria-label','Slet '+x.name);
+  const d=el('div'),s=el('span',x.name+', '+(x.unit&&x.unit!=='g'?x.amt+' '+x.unit+' ('+x.g+' g)':x.g+' g')),b=el('button','×');d.className='item';b.className='sec';b.setAttribute('aria-label','Slet '+x.name);
   s.append(el('small',Math.round(x.c*x.g/100)+' kcal, P '+Math.round(x.p*x.g/100)+', K '+Math.round(x.k*x.g/100)+', F '+Math.round(x.f*x.g/100)));
-  b.onclick=()=>{list.splice(i,1);save();render()};d.append(s,b);$('log').append(d)});
+  b.onclick=()=>{list.splice(i,1);save();render()};const n=el('button','→');n.className='sec';n.setAttribute('aria-label','Kopier '+x.name+' til næste dag');n.onclick=()=>copy([x],1);d.append(s,n,b);$('log').append(d)});
  if(!list.length)$('log').append(el('p','Intet logget denne dag. Tilføj din første ret nedenfor.'));
  $('kcal').textContent=Math.round(t.c)+(S.goal.c?' / '+S.goal.c:'')+' kcal';
  $('bars').replaceChildren();
@@ -83,10 +115,25 @@ function render(){
  $('saved').replaceChildren(new Option('Vælg en gemt fødevare',''),...Object.keys(S.foods).sort().map(n=>new Option(n,n)));
  K.forEach(n=>$('m'+n).value=S.goal[n]||'');
 }
-$('saved').onchange=e=>{const n=e.target.value,x=S.foods[n];if(!x)return;$('name').value=n;K.concat('g').forEach(k=>$(k).value=x[k]);e.target.value=n};
-$('add').onclick=()=>{const name=$('name').value.trim(),g=num('g');if(!name||!g){$('msg').textContent='Skriv et navn og antal gram.';return}
- const x={g};K.forEach(n=>x[n]=num(n));S.foods[name]=x;(S.days[$('date').value]??=[]).push({name,...x});save();
- ['name',...K].forEach(i=>$(i).value='');$('g').value=100;$('msg').textContent=name+' er tilføjet.';render()};
+const GRAMS={g:1,ml:1,tsk:5,spsk:15,dl:100,cup:240,stk:'',skive:'',scoop:30};
+/* navn: kcal, protein, kulhydrat, fedt pr. 100 g, gram pr. cup (ca.) */
+const BASE={'Hvedemel':[364,10,76,1,125],'Rugmel':[340,9,74,2,105],'Mandelmel':[600,21,20,52,96],'Havregryn':[379,13,67,7,90],'Sukker':[387,0,100,0,200],'Brun farin':[380,0,98,0,220],'Honning':[304,0,82,0,340],'Kakaopulver':[230,20,55,14,86],'Ris, rå':[360,7,79,1,185],'Pasta, rå':[360,13,72,2,100],'Letmælk':[47,3.5,5,1.5,245],'Skyr naturel':[63,11,4,0,245],'Smør':[737,1,1,81,227],'Olie':[884,0,0,100,218],'Peanutbutter':[600,25,16,50,258]};
+let cup=0;const PER={tsk:48,spsk:16,dl:2.4,cup:1};
+$('bq').oninput=()=>{const q=$('bq').value.trim().toLowerCase();$('bi').textContent='';
+ const hit=q?Object.keys(BASE).filter(n=>n.toLowerCase().includes(q)):[];
+ $('bh').replaceChildren(...hit.map(n=>{const b=el('button',n);b.className='sec';b.style.marginBottom='6px';b.onclick=()=>{const v=BASE[n];cup=v[4];$('name').value=n;K.forEach((k,i)=>$(k).value=v[i]);$('u').value='cup';$('g').value=1;$('gp').value=cup;$('bh').replaceChildren();$('bq').value=n;$('bi').textContent='1 cup '+n.toLowerCase()+' er ca. '+cup+' g og '+Math.round(v[0]*cup/100)+' kcal.'};return b}));
+ if(q&&!hit.length)$('bh').append(el('p','Ikke på listen. Skriv tallene ind selv.'))};
+['name','saved','find','photo'].forEach(i=>$(i).addEventListener(i==='find'?'click':'change',()=>{cup=0;$('bi').textContent=''}));
+function copy(items,offset){
+ const d=new Date($('date').value+'T12:00');d.setDate(d.getDate()+offset);const to=iso(d);
+ (S.days[to]??=[]).push(...items.map(x=>({...x})));save();render();$('msg').textContent='Kopieret til '+d.toLocaleDateString('da-DK',{day:'numeric',month:'long'})+'.'}
+$('yday').onclick=()=>{const d=new Date($('date').value+'T12:00');d.setDate(d.getDate()-1);const list=S.days[iso(d)]||[];
+ if(!list.length){$('msg').textContent='Der er intet logget dagen før.';return}copy(list,0)};
+$('u').onchange=()=>{const u=$('u').value;$('gp').value=cup&&PER[u]?Math.round(cup/PER[u]*10)/10:GRAMS[u];$('g').value=u==='g'||u==='ml'?100:1};
+$('saved').onchange=e=>{const n=e.target.value,x=S.foods[n];if(!x)return;$('name').value=n;K.forEach(k=>$(k).value=x[k]);$('g').value=x.amt??x.g;$('u').value=x.unit||'g';$('gp').value=x.gp||1;e.target.value=n};
+$('add').onclick=()=>{const name=$('name').value.trim(),amt=num('g'),unit=$('u').value,gp=num('gp'),g=Math.round(amt*gp*10)/10;if(!name||!g){$('msg').textContent='Skriv navn, mængde og gram pr. mål.';return}
+ const x={g,amt,unit,gp};K.forEach(n=>x[n]=num(n));S.foods[name]=x;(S.days[$('date').value]??=[]).push({name,...x});save();
+ ['name',...K].forEach(i=>$(i).value='');$('g').value=100;$('u').value='g';$('gp').value=1;$('msg').textContent=name+' er tilføjet.';render()};
 $('goal').onclick=()=>{K.forEach(n=>S.goal[n]=num('m'+n));save();render();$('msg').textContent='Mål gemt.'};
 const step=n=>{const d=new Date($('date').value+'T12:00');d.setDate(d.getDate()+n);$('date').value=iso(d);render()};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
@@ -116,5 +163,135 @@ $('photo').onchange=async e=>{
  catch(err){$('msg').textContent='Kunne ikke læse stregkoden. Prøv tættere på, eller skriv tallene under den.'}
  URL.revokeObjectURL(url);e.target.value='';
 };
-$('date').value=iso(new Date());render();
-</script></body></html>
+function training(){
+ S.train??={};
+ const day=$('date').value,list=S.train[day]||[],name=$('ex').value.trim();
+ $('sets').replaceChildren(...list.map((x,i)=>{const d=el('div'),t=el('span',x.name),b=el('button','×');d.className='item';b.className='sec';b.setAttribute('aria-label','Slet sæt');t.append(el('small',x.kg+' kg × '+x.reps));b.onclick=()=>{list.splice(i,1);save();training()};d.append(t,b);return d}));
+ if(!list.length)$('sets').append(el('p','Ingen sæt denne dag. Tilføj dit første nedenfor.'));
+ const prev=Object.keys(S.train).filter(d=>d<day&&S.train[d].some(x=>x.name===name)).sort().pop();
+ $('last').textContent=prev?'Sidst: '+S.train[prev].filter(x=>x.name===name).map(x=>x.kg+' kg × '+x.reps).join(', '):'';
+}
+$('addset').onclick=()=>{const name=$('ex').value.trim(),reps=Math.round(num('reps'));if(!name||!reps){$('tmsg').textContent='Skriv en øvelse og antal reps.';return}
+ S.train??={};(S.train[$('date').value]??=[]).push({name,kg:num('kg'),reps});save();$('tmsg').textContent='Sæt tilføjet.';training()};
+const DB='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/';
+const DA={'bænkpres':'bench press','skrå':'incline','dødløft':'deadlift','squat':'squat','skulderpres':'shoulder press','roning':'row','armbøjning':'pushup','armstræk':'pushup','mavebøj':'crunch','planke':'plank','udfald':'lunge','benpres':'leg press','nedtræk':'pulldown','håndvægt':'dumbbell','stang':'barbell','kabel':'cable','sidehæv':'lateral raise','lægge':'calf','hofteløft':'hip thrust','pullup':'pullup'};
+let all,timer;
+const load=()=>all??=fetch(DB+'dist/exercises.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{all=null;throw e});
+const clean=t=>t.toLowerCase().replace(/[-\s]/g,'');
+function show(x){
+ clearInterval(timer);$('ex').value=x.name;$('hits').replaceChildren();$('demo').hidden=false;
+ let i=0;const frame=()=>{$('pic').src=DB+'exercises/'+x.images[i%x.images.length];i++};
+ x.images.forEach(p=>new Image().src=DB+'exercises/'+p);frame();timer=setInterval(frame,900);
+ $('pic').alt=$('cap').textContent=x.name;training();
+}
+let open='';
+function plans(){
+ S.plans??={};
+ const names=Object.keys(S.plans).sort();
+ $('plans').replaceChildren(...names.map(n=>{
+  const box=el('div'),head=el('button',n+' ('+S.plans[n].length+' øvelser)');head.className='sec';head.style.marginBottom='8px';head.onclick=()=>{open=open===n?'':n;plans()};box.append(head);
+  if(open===n){
+   const go=el('button','Start træning');go.style.marginBottom='8px';go.onclick=()=>start(n);box.append(go);
+   S.plans[n].forEach(e=>box.append(card(e)));
+   const del=el('button','Slet planen');del.className='sec';del.style.marginBottom='12px';
+   del.onclick=()=>{if(del.textContent==='Slet planen'){del.textContent='Tryk igen for at slette';return}delete S.plans[n];save();plans()};box.append(del)}
+  return box}));
+ if(!names.length)$('plans').append(el('p','Ingen planer endnu. Start en tom træning, log sæt, og gem den her.'));
+}
+$('ps').onclick=()=>{const n=$('pn').value.trim(),ex=[...new Set(((S.train??{})[$('date').value]||[]).map(x=>x.name))];
+ if(!n||!ex.length){$('pmsg').textContent='Skriv et navn, og log mindst ét sæt i dag først.';return}
+ S.plans??={};S.plans[n]=ex;save();$('pn').value='';$('pmsg').textContent=n+' er gemt.';plans()};
+$('tt').addEventListener('click',plans);
+$('imp').addEventListener('click',plans);
+$('ex').oninput=async()=>{
+ clearInterval(timer);$('demo').hidden=true;$('tmsg').textContent='';training();
+ let q=$('ex').value.toLowerCase();if(q.trim().length<2){$('hits').replaceChildren();return}
+ for(const[a,b] of Object.entries(DA))q=q.replace(a,' '+b+' ');
+ const words=q.split(/\s+/).filter(Boolean).map(clean);
+ try{const d=await load();
+  const found=d.filter(x=>words.every(w=>clean(x.name).includes(w))).slice(0,8);
+  $('hits').replaceChildren(...found.map(x=>{const b=el('button',x.name);b.className='sec';b.style.marginBottom='6px';b.onclick=()=>show(x);return b}));
+  if(!found.length)$('hits').append(el('p','Ingen match. Prøv et engelsk navn, eller log den med dit eget navn.'));
+ }catch(e){$('tmsg').textContent='Øvelserne kunne ikke hentes. Tjek din forbindelse.'}
+};
+const tab=t=>{$('food').hidden=t;$('train').hidden=!t;$('tm').className=t?'sec':'';$('tt').className=t?'':'sec';training()};
+$('tm').onclick=()=>tab(false);$('tt').onclick=()=>tab(true);
+$('date').addEventListener('change',training);
+['prev','next','imp'].forEach(i=>$(i).addEventListener('click',training));
+$('date').value=iso(new Date());render();training();
+</script><script>
+const info=n=>all&&load().then(d=>d.find(x=>x.name.toLowerCase()===n.toLowerCase()));
+function card(name){
+ const b=el('button'),img=el('img'),t=el('span',name);b.className='item sec';b.style.textAlign='left';
+ img.width=72;img.alt='';img.style.borderRadius='8px';img.hidden=true;
+ const prev=Object.keys(S.train??{}).filter(d=>S.train[d].some(x=>x.name===name)).sort().pop();
+ if(prev)t.append(el('small','Sidst: '+S.train[prev].filter(x=>x.name===name).map(x=>x.kg+'×'+x.reps).join(', ')));
+ b.append(img,t);
+ load().then(d=>{const x=d.find(x=>x.name.toLowerCase()===name.toLowerCase());if(x){img.dataset.f=x.images.join('|');img.src=DB+'exercises/'+x.images[0];img.hidden=false}}).catch(()=>{});
+ b.onclick=()=>{$('ex').value=name;$('hits').replaceChildren();training();load().then(d=>{const x=d.find(x=>x.name===name);if(x)show(x)}).catch(()=>{});$('ex').scrollIntoView()};
+ return b;
+}
+let n2=0;
+setInterval(()=>{n2++;document.querySelectorAll('img[data-f]').forEach(i=>{const f=i.dataset.f.split('|');i.src=DB+'exercises/'+f[n2%f.length]})},900);
+function live(){
+ const a=S.active;$('live').hidden=!a;if(!a)return;
+ $('ln').textContent=a.plan||'Tom træning';
+ $('lex').replaceChildren(...((S.plans??{})[a.plan]||[]).map(card));tick();
+}
+function tick(){if(!S.active)return;const t=Math.floor((Date.now()-S.active.start)/1000);$('clock').textContent=[t/3600,t/60%60,t%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':')}
+setInterval(tick,1000);
+function start(plan){S.active={plan,start:Date.now()};save();$('date').value=iso(new Date());render();training();live();scrollTo(0,0)}
+$('empty').onclick=()=>start('');
+$('stop').onclick=()=>{const m=Math.round((Date.now()-S.active.start)/6e4);delete S.active;save();live();$('tmsg').textContent='Træning afsluttet efter '+m+' min.'};
+const NAMES={neck:'Nakke',traps:'Trapez',shoulders:'Skuldre',chest:'Bryst',biceps:'Biceps',triceps:'Triceps',forearms:'Underarme',abdominals:'Mave',lats:'Lats','middle back':'Øvre/midt ryg','lower back':'Lænd',glutes:'Baller',quadriceps:'Forlår',hamstrings:'Baglår',adductors:'Inderlår',abductors:'Yderhofte',calves:'Lægge'};
+const color=n=>{if(!n)return '#55555d';const[h,s,i]=n<=8?[212,85,(n-1)/7]:n<=16?[135,60,(n-9)/7]:[n<22?350:0,75,(Math.min(n,26)-17)/9];return `hsl(${h} ${s}% ${82-i*56}%)`};
+/* venstre halvdel tegnes, højre spejles */
+const SH='M66 73C52 73 43 84 44 103C50 104 56 100 60 92C63 86 68 80 75 75Z',ARM='M45 107C38 120 37 132 39 141C46 146 52 142 56 132C61 121 62 111 59 98C55 104 50 107 45 107Z',FA='M38 145C30 157 27 174 24 194L32 196C40 184 49 166 52 146C47 149 42 149 38 145Z';
+const FRONT={neck:'M90 50L99 57V70L91 63Z',traps:'M89 60L88 69L69 72Q82 68 89 60Z',shoulders:SH,chest:'M99 77L76 76C68 82 62 90 62 102C70 115 88 117 99 108Z',biceps:ARM,forearms:FA,
+abdominals:'M86 117H98V130H85ZM85 133H98V146H85ZM85 149H98V162H86ZM86 165H98V192C92 186 88 176 86 165ZM68 111L82 120L83 170L77 178C79 158 72 138 68 111Z',
+quadriceps:'M72 195C62 218 61 250 70 282C74 270 78 266 79 280C84 294 91 288 90 274C95 250 92 222 84 207Z',adductors:'M87 200L99 210C98 230 96 248 93 262C94 236 91 214 87 200Z',calves:'M70 306C63 322 65 340 73 362L77 345C74 330 73 318 70 306ZM86 306C94 322 90 340 84 356C83 338 82 322 86 306Z'};
+const BACK={neck:'M90 50H99V61L90 59Z',traps:'M99 63L89 60C86 68 78 71 68 73C78 80 90 96 99 123Z',shoulders:SH,'middle back':'M67 82C76 83 86 96 96 118L83 114C75 105 69 94 67 82Z',lats:'M63 96C68 114 82 117 98 128L97 150L80 167C77 142 66 122 63 96Z','lower back':'M98 153V187L84 176L83 168Z',triceps:ARM,forearms:FA,abductors:'M77 170L86 181L70 196C72 187 76 180 77 170Z',glutes:'M99 189C90 179 72 188 68 204C66 220 72 232 86 232C94 232 99 226 99 216Z',hamstrings:'M68 232C64 248 65 266 70 284L77 275L85 290C94 268 96 248 97 232C90 240 78 240 68 232Z',calves:'M70 304C61 320 63 340 74 351C78 347 80 341 80 334C83 345 89 344 92 336C94 322 92 312 86 304C82 311 76 311 70 304Z'};
+const SIL='M100 48H89L88 60C80 68 66 68 56 74C44 80 42 92 43 104C38 118 35 132 37 142C30 156 26 172 22 194C18 202 18 214 24 218C30 220 33 212 33 200C40 186 49 170 53 150C59 138 62 126 64 108C68 130 75 145 77 162C77 174 74 182 70 192C62 216 60 246 68 282V304C62 322 62 340 73 372L68 386H87L86 372C90 346 95 324 89 304L91 282C97 252 99 228 100 208Z';
+const both=h=>`<g>${h}</g><g transform="matrix(-1 0 0 1 200 0)">${h}</g>`;
+const body=(list,dx,label)=>`<g transform="translate(${dx})"><ellipse cx="100" cy="30" rx="16" ry="21" fill="#3a3a41"/>${both(`<path d="${SIL}" fill="#3a3a41"/>`+Object.entries(list).map(([m,d])=>`<path data-m="${m}" d="${d}" stroke="#000" stroke-width="1.2" stroke-linejoin="round" style="cursor:pointer"/><path d="${d}" fill="url(#shine)" pointer-events="none"/>`).join(''))}<text x="100" y="405" text-anchor="middle" fill="#9a9aa5">${label}</text></g>`;
+$('map').innerHTML=`<svg viewBox="0 0 400 412" width="100%"><defs><radialGradient id="shine" cx=".45" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>${body(FRONT,0,'Forfra')}${body(BACK,200,'Bagfra')}</svg>`;
+[0,1,5,8,9,12,16,17,21,26].forEach(n=>{const i=el('i');i.style.cssText='flex:1;height:12px;background:'+color(n);$('scale').append(i)});
+let whole=false;
+const pick=w=>{whole=w;$('mday').className=w?'sec':'';$('mweek').className=w?'':'sec';$('mi').textContent='Tryk på en muskel for at se antal sæt.';muscles()};
+$('mday').onclick=()=>pick(false);$('mweek').onclick=()=>pick(true);
+async function muscles(){
+ let d;try{d=await load()}catch(e){$('mi').textContent='Kunne ikke hente muskeldata. Åbn appen i Safari.';return}
+ const day=new Date($('date').value+'T12:00');if(whole)day.setDate(day.getDate()-(day.getDay()+6)%7);
+ const count={},unknown=new Set();
+ for(let i=0;i<(whole?7:1);i++){for(const x of (S.train??{})[iso(day)]||[]){const e=d.find(e=>e.name.toLowerCase()===x.name.toLowerCase());if(e)e.primaryMuscles.forEach(m=>count[m]=(count[m]||0)+1);else unknown.add(x.name)}day.setDate(day.getDate()+1)}
+ document.querySelectorAll('[data-m]').forEach(p=>{const m=p.dataset.m,n=count[m]||0;p.style.fill=color(n);p.onclick=()=>$('mi').textContent=NAMES[m]+': '+n+' sæt '+(whole?'i denne uge':'i denne træning')});
+ $('un').textContent=unknown.size?'Tælles ikke med (vælg fra søgningen): '+[...unknown].join(', '):'';
+}
+const view=m=>{$('muscle').hidden=!m;$('tu').className=m?'':'sec';if(m){$('food').hidden=$('train').hidden=true;$('tm').className=$('tt').className='sec';muscles()}};
+$('tu').onclick=()=>view(true);
+['tm','tt'].forEach(i=>$(i).addEventListener('click',()=>view(false)));
+['prev','next','date'].forEach(i=>$(i).addEventListener(i==='date'?'change':'click',()=>{if(!$('muscle').hidden)muscles()}));
+live();
+</script>
+<script>
+const mmss=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
+const secs=()=>S.sw?(S.sw.acc+(S.sw.start?(Date.now()-S.sw.start)/1000:0)):0;
+function swDraw(){$('sw').textContent=mmss(secs());$('swb').textContent=S.sw?.start?'Stop stopur':secs()?'Fortsæt':'Start stopur'}
+setInterval(swDraw,500);
+$('swb').onclick=()=>{S.sw??={acc:0,start:0};if(S.sw.start){S.sw.acc=secs();S.sw.start=0}else{S.sw.start=Date.now();$('cm').value=''}save();swDraw()};
+function cardio(){
+ const list=(S.cardio??{})[$('date').value]||[];
+ $('clist').replaceChildren(...list.map((x,i)=>{const d=el('div'),t=el('span',x.type),b=el('button','×');d.className='item';b.className='sec';b.setAttribute('aria-label','Slet kondi');
+  t.append(el('small',[mmss(x.sec),x.speed&&'hastighed '+x.speed,x.incline&&'incline/niveau '+x.incline].filter(Boolean).join(', ')));
+  b.onclick=()=>{list.splice(i,1);save();cardio()};d.append(t,b);return d}));
+}
+$('cadd').onclick=()=>{const sec=num('cm')*60||secs();if(!sec){$('cmsg').textContent='Start stopuret, eller skriv antal minutter.';return}
+ S.cardio??={};(S.cardio[$('date').value]??=[]).push({type:$('ct').value,speed:num('cs'),incline:num('ci'),sec});delete S.sw;$('cm').value='';save();swDraw();cardio();$('cmsg').textContent='Kondi tilføjet.'};
+$('toplan').onclick=()=>{const n=$('pn').value.trim(),e=$('ex').value.trim();
+ if(!n||!e){$('tmsg').textContent='Skriv et plannavn øverst og vælg en øvelse.';return}
+ S.plans??={};S.plans[n]=[...new Set([...(S.plans[n]||[]),e])];save();plans();$('tmsg').textContent=e+' er lagt i '+n+'.'};
+['tt','prev','next','imp'].forEach(i=>$(i).addEventListener('click',cardio));
+$('date').addEventListener('change',cardio);
+swDraw();cardio();
+</script>
+</body></html>
