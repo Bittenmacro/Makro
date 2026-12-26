@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="da"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Makro">
+<meta name="theme-color" content="#000000">
+<title>Makro-tracker</title>
+<meta name="claude:search" content="En dansk makro- og kalorietracker. Man logger mad, gemmer faste fødevarer og følger dagens kalorier, protein, kulhydrat og fedt mod egne mål.">
+<style>
+:root{--bg:#000;--card:#161619;--ink:#f4f4f6;--mute:#9a9aa5;--line:#2a2a30;--kc:#3478e5;--p:#e06a4e;--k:#3f9e6e;--f:#c99a1e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-variant-numeric:tabular-nums}
+main{max-width:30rem;margin:auto;padding:16px}
+h2{font-size:1.15rem;margin:26px 0 10px}
+input,button,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px;width:100%;min-width:0}
+button{background:var(--ink);color:var(--bg);border:0;font-weight:600}
+button.sec{background:var(--card);color:var(--ink)}
+.row{display:flex;gap:8px;margin-bottom:8px}
+#prev,#next{width:52px;flex:none}
+#date{text-align:center}
+label{font-size:.8rem;color:var(--mute);flex:1;min-width:0}
+.top{background:var(--card);border-radius:20px;padding:18px}
+#week{display:flex;gap:8px;height:64px;align-items:flex-end;margin-bottom:16px}
+#week div{flex:1;text-align:center;font-size:.7rem;color:var(--mute)}
+#week i{display:block;background:var(--kc);border-radius:4px;opacity:.35;min-height:3px}
+#week .on{color:var(--ink);font-weight:700}
+#week .on i{opacity:1}
+#kcal{font-size:2.4rem;font-weight:700;letter-spacing:-.02em}
+#kcal+.bar{margin-bottom:16px}
+#bars{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:.8rem}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%}
+.item{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:12px;margin-bottom:8px}
+.item span{flex:1;min-width:0}
+.item small{display:block;color:var(--mute)}
+.item button{width:auto;padding:4px 12px}
+summary{margin-top:24px;font-weight:600}
+</style></head><body><main>
+<div class="row"><button class="sec" id="prev" aria-label="Forrige dag">‹</button><input type="date" id="date" aria-label="Dato"><button class="sec" id="next" aria-label="Næste dag">›</button></div>
+<div class="top"><div id="week"></div><div id="kcal"></div><div class="bar"><i id="kb" style="background:var(--kc)"></i></div><div id="bars"></div></div>
+<h2>Spist</h2><div id="log"></div>
+<h2>Tilføj mad</h2>
+<div class="row"><label>Tag et billede af stregkoden<input type="file" id="photo" accept="image/*" capture="environment"></label></div>
+<div class="row"><input id="code" inputmode="numeric" placeholder="Eller skriv stregkoden" aria-label="Stregkode"><button id="find">Slå op</button></div>
+<div class="row"><select id="saved" aria-label="Gemte fødevarer"></select></div>
+<div class="row"><label>Navn<input id="name"></label><label>Gram spist<input id="g" inputmode="decimal" value="100"></label></div>
+<p style="margin:4px 0;color:var(--mute)">Næringsindhold pr. 100 g:</p>
+<div class="row"><label>kcal<input id="c" inputmode="decimal"></label><label>Protein<input id="p" inputmode="decimal"></label><label>Kulhydrat<input id="k" inputmode="decimal"></label><label>Fedt<input id="f" inputmode="decimal"></label></div>
+<div class="row"><button id="add">Tilføj</button></div>
+<p id="msg" role="status"></p>
+<details><summary>Dine daglige mål</summary><div class="row"><label>kcal<input id="mc" inputmode="decimal"></label><label>Protein<input id="mp" inputmode="decimal"></label><label>Kulhydrat<input id="mk" inputmode="decimal"></label><label>Fedt<input id="mf" inputmode="decimal"></label></div><button id="goal">Gem mål</button></details>
+<details><summary>Backup</summary><p>Kopiér teksten og gem den i dine noter. Indsæt den igen og tryk Gendan, hvis data forsvinder.</p><textarea id="bk" rows="4" aria-label="Backuptekst"></textarea><div class="row"><button class="sec" id="exp">Vis backup</button><button class="sec" id="imp">Gendan</button></div></details>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),KEY='makro',K=['c','p','k','f'];
+let S={goal:{c:0,p:0,k:0,f:0},foods:{},days:{}};
+try{S=JSON.parse(localStorage.getItem(KEY))||S}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg').textContent='Kunne ikke gemme på denne enhed. Lav en backup.'}};
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const num=id=>Math.max(0,parseFloat($(id).value.replace(',','.'))||0);
+const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text||'';return e};
+function week(){
+ const sel=$('date').value,base=new Date(sel+'T12:00'),days=[];
+ for(let i=6;i>=0;i--){const d=new Date(base);d.setDate(d.getDate()-i);days.push({d,kc:(S.days[iso(d)]||[]).reduce((a,x)=>a+x.c*x.g/100,0)})}
+ const max=Math.max(S.goal.c,...days.map(x=>x.kc),1);
+ $('kb').style.width=(S.goal.c?Math.min(100,days[6].kc/S.goal.c*100):0)+'%';
+ $('week').replaceChildren(...days.map((x,i)=>{const c=el('div'),b=el('i');if(i==6)c.className='on';b.style.height=x.kc/max*44+'px';c.append(b,x.d.toLocaleDateString('da-DK',{weekday:'narrow'}));return c}));
+}
+function render(){
+ const list=S.days[$('date').value]||[],t={c:0,p:0,k:0,f:0};
+ $('log').replaceChildren();
+ list.forEach((x,i)=>{K.forEach(n=>t[n]+=x[n]*x.g/100);
+  const d=el('div'),s=el('span',x.name+', '+x.g+' g'),b=el('button','×');d.className='item';b.className='sec';b.setAttribute('aria-label','Slet '+x.name);
+  s.append(el('small',Math.round(x.c*x.g/100)+' kcal, P '+Math.round(x.p*x.g/100)+', K '+Math.round(x.k*x.g/100)+', F '+Math.round(x.f*x.g/100)));
+  b.onclick=()=>{list.splice(i,1);save();render()};d.append(s,b);$('log').append(d)});
+ if(!list.length)$('log').append(el('p','Intet logget denne dag. Tilføj din første ret nedenfor.'));
+ $('kcal').textContent=Math.round(t.c)+(S.goal.c?' / '+S.goal.c:'')+' kcal';
+ $('bars').replaceChildren();
+ [['p','Protein'],['k','Kulhydrat'],['f','Fedt']].forEach(([n,l])=>{
+  const bar=el('div'),i=el('i');bar.className='bar';i.style.cssText='width:'+(S.goal[n]?Math.min(100,t[n]/S.goal[n]*100):0)+'%;background:var(--'+n+')';bar.append(i);
+  const col=el('div',l);col.append(el('div',Math.round(t[n])+(S.goal[n]?' / '+S.goal[n]:'')+' g'),bar);$('bars').append(col)});
+ week();
+ $('saved').replaceChildren(new Option('Vælg en gemt fødevare',''),...Object.keys(S.foods).sort().map(n=>new Option(n,n)));
+ K.forEach(n=>$('m'+n).value=S.goal[n]||'');
+}
+$('saved').onchange=e=>{const n=e.target.value,x=S.foods[n];if(!x)return;$('name').value=n;K.concat('g').forEach(k=>$(k).value=x[k]);e.target.value=n};
+$('add').onclick=()=>{const name=$('name').value.trim(),g=num('g');if(!name||!g){$('msg').textContent='Skriv et navn og antal gram.';return}
+ const x={g};K.forEach(n=>x[n]=num(n));S.foods[name]=x;(S.days[$('date').value]??=[]).push({name,...x});save();
+ ['name',...K].forEach(i=>$(i).value='');$('g').value=100;$('msg').textContent=name+' er tilføjet.';render()};
+$('goal').onclick=()=>{K.forEach(n=>S.goal[n]=num('m'+n));save();render();$('msg').textContent='Mål gemt.'};
+const step=n=>{const d=new Date($('date').value+'T12:00');d.setDate(d.getDate()+n);$('date').value=iso(d);render()};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('date').onchange=()=>{if(!$('date').value)$('date').value=iso(new Date());render()};
+$('exp').onclick=()=>{$('bk').value=JSON.stringify(S);$('bk').select()};
+$('imp').onclick=()=>{try{const d=JSON.parse($('bk').value);if(!d.goal||!d.foods||!d.days)throw 0;S=d;save();render();$('msg').textContent='Data gendannet.'}catch(e){$('msg').textContent='Teksten er ikke en gyldig backup.'}};
+async function lookup(code){
+ if(!code)return;$('msg').textContent='Slår op…';
+ ['name','c','p','k','f'].forEach(i=>$(i).value='');
+ try{
+  const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,nutriments');
+  const j=await r.json();
+  if(!j.product){$('msg').textContent='Varen blev ikke fundet. Skriv tallene ind selv.';return}
+  const n=j.product.nutriments||{};
+  $('name').value=j.product.product_name||'';
+  const map={c:'energy-kcal_100g',p:'proteins_100g',k:'carbohydrates_100g',f:'fat_100g'};
+  let missing=false;
+  K.forEach(i=>{const v=n[map[i]];if(v===undefined)missing=true;else $(i).value=Math.round(v*10)/10});
+  $('msg').textContent=missing?'Nogle tal mangler. Tjek emballagen.':'Fundet. Tjek tallene, ret gram og tryk Tilføj.';
+ }catch(e){$('msg').textContent='Opslaget mislykkedes. Tjek din forbindelse.'}
+}
+$('find').onclick=()=>lookup($('code').value.trim());
+$('photo').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const url=URL.createObjectURL(file);
+ try{const res=await new ZXingBrowser.BrowserMultiFormatReader().decodeFromImageUrl(url);$('code').value=res.getText();await lookup(res.getText())}
+ catch(err){$('msg').textContent='Kunne ikke læse stregkoden. Prøv tættere på, eller skriv tallene under den.'}
+ URL.revokeObjectURL(url);e.target.value='';
+};
+$('date').value=iso(new Date());render();
+</script></body></html>
