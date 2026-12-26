@@ -36,13 +36,16 @@ label{font-size:.8rem;color:var(--mute);flex:1;min-width:0}
 summary{margin-top:24px;font-weight:600}
 .exb{margin-bottom:24px}
 .exh{display:flex;gap:12px;align-items:center;color:var(--kc);font-size:1.15rem}
-.exh img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--card);flex:none}
+.exh img{width:60px;height:60px;border-radius:12px;object-fit:contain;background:var(--card);flex:none}
 .exb textarea{background:none;border:0;padding:8px 0;color:var(--mute);resize:vertical}
 .set{display:grid;grid-template-columns:36px 1fr 1fr 40px;gap:8px;align-items:center;padding:6px;border-radius:8px}
 .set:nth-of-type(odd){background:var(--card)}
 .set input{background:none;border:0;padding:6px;font-size:1.1rem}
 .set button{background:none;color:var(--mute);padding:4px}
 .th{color:var(--mute);font-size:.8rem}
+input,select,textarea{font-size:16px}
+html,body{overflow-x:hidden}
+button{touch-action:manipulation}
 </style></head><body><main>
 <div class="row"><button id="tm">Mad</button><button class="sec" id="tt">Træning</button><button class="sec" id="tu">Muskler</button></div>
 <div class="row"><button class="sec" id="prev" aria-label="Forrige dag">‹</button><input type="date" id="date" aria-label="Dato"><button class="sec" id="next" aria-label="Næste dag">›</button></div>
@@ -172,57 +175,54 @@ $('photo').onchange=async e=>{
  catch(err){$('msg').textContent='Kunne ikke læse stregkoden. Prøv tættere på, eller skriv tallene under den.'}
  URL.revokeObjectURL(url);e.target.value='';
 };
+function pr(t){const e=el('div','🏆 '+t);e.style.cssText='color:var(--f);font-weight:700;font-size:.85rem;margin:4px 0';return e}
+function lastTime(n,before,plan){
+ const days=Object.keys(S.train??{}).filter(d=>d<before).sort().reverse(),has=(d,p)=>S.train[d].some(x=>x.name===n&&(!p||x.plan===p));
+ const same=plan&&days.find(d=>has(d,plan)),d=same||days.find(d=>has(d));if(!d)return '';
+ const sets=S.train[d].filter(x=>x.name===n&&(!same||x.plan===plan));
+ return 'Sidst'+(same?' i '+plan:'')+' ('+new Date(d+'T12:00').toLocaleDateString('da-DK',{day:'numeric',month:'short'})+'): '+sets.map(x=>x.kg+' kg × '+x.reps).join(', ');
+}
 function training(){
  S.train??={};
  const day=$('date').value,list=S.train[day]||[],name=$('ex').value.trim();
  $('sets').replaceChildren(...[...new Set(list.map(x=>x.name))].map(n=>{
   const box=el('section'),head=el('div'),img=el('img'),note=el('textarea');box.className='exb';head.className='exh';img.alt='';
   head.append(img,el('strong',n));
-  load().then(d=>{const x=d.find(x=>x.name===n);if(x)img.src=DB+'exercises/'+x.images[0]}).catch(()=>{});
+  load().then(d=>{const x=d.find(x=>x.name===n);if(x)img.src=thumb(x)}).catch(()=>{});
   S.notes??={};note.rows=1;note.placeholder='Tilføj note, fx reb';note.setAttribute('aria-label','Note til '+n);note.value=S.notes[n]||'';note.oninput=()=>{S.notes[n]=note.value;save()};
   const th=el('div');th.className='set th';th.append(el('span','Sæt'),el('span','Kg'),el('span','Reps'),el('span'));
-  box.append(head,note,th);
+  const old=Object.keys(S.train).filter(d=>d<day).map(d=>S.train[d].filter(x=>x.name===n)).filter(a=>a.length);
+  const vol=a=>a.reduce((t,x)=>t+x.kg*x.reps,0),today=list.filter(x=>x.name===n);
+  let maxKg=Math.max(0,...old.flat().map(x=>x.kg)),maxSet=Math.max(0,...old.flat().map(x=>x.kg*x.reps));
+  box.append(head);
+  if(old.length&&vol(today)>Math.max(...old.map(vol)))box.append(pr('Øvelsesrekord: '+Math.round(vol(today))+' kg i alt'));
+  const lt=lastTime(n,day,today.find(x=>x.plan)?.plan||S.active?.plan),lp=el('div',lt);lp.style.cssText='color:var(--mute);font-size:.85rem;margin-top:6px';if(lt)box.append(lp);
+  box.append(note,th);
   list.filter(x=>x.name===n).forEach((x,i)=>{const r=el('div'),del=el('button','×');r.className='set';r.append(el('b',i+1));
-   ['kg','reps'].forEach(k=>{const inp=el('input');inp.value=x[k];inp.inputMode='decimal';inp.setAttribute('aria-label',k+' sæt '+(i+1));inp.onchange=()=>{x[k]=Math.max(0,parseFloat(inp.value.replace(',','.'))||0);inp.value=x[k];save()};r.append(inp)});
-   del.setAttribute('aria-label','Slet sæt '+(i+1));del.onclick=()=>{list.splice(list.indexOf(x),1);save();training()};r.append(del);box.append(r)});
+   ['kg','reps'].forEach(k=>{const inp=el('input');inp.value=x[k];inp.inputMode='decimal';inp.setAttribute('aria-label',k+' sæt '+(i+1));inp.onchange=()=>{x[k]=Math.max(0,parseFloat(inp.value.replace(',','.'))||0);inp.value=x[k];save();training()};r.append(inp)});
+   del.setAttribute('aria-label','Slet sæt '+(i+1));del.onclick=()=>{list.splice(list.indexOf(x),1);save();training()};r.append(del);
+   const hit=[];if(old.length){if(x.kg>maxKg)hit.push('Vægtrekord');if(x.kg*x.reps>maxSet)hit.push('Sætrekord')}
+   maxKg=Math.max(maxKg,x.kg);maxSet=Math.max(maxSet,x.kg*x.reps);
+   if(hit.length){const m=pr(hit.join(' og '));m.style.gridColumn='2 / -1';r.append(m)}box.append(r)});
   const add=el('button','+ Tilføj sæt');add.className='sec';add.onclick=()=>{list.push({...list.filter(x=>x.name===n).pop()});save();training()};box.append(add);
   return box}));
+ for(const[p,ex] of Object.entries(S.plans??{})){const sum=d=>(S.train[d]||[]).filter(x=>ex.includes(x.name)).reduce((t,x)=>t+x.kg*x.reps,0);const best=Math.max(0,...Object.keys(S.train).filter(d=>d<day).map(sum));if(best&&sum(day)>best)$('sets').prepend(pr('Planrekord i '+p+': '+Math.round(sum(day))+' kg i alt'))}
  if(!list.length)$('sets').append(el('p','Ingen sæt denne dag. Tilføj dit første nedenfor.'));
  const prev=Object.keys(S.train).filter(d=>d<day&&S.train[d].some(x=>x.name===name)).sort().pop();
  $('last').textContent=prev?'Sidst: '+S.train[prev].filter(x=>x.name===name).map(x=>x.kg+' kg × '+x.reps).join(', '):'';
 }
 $('addset').onclick=()=>{const name=$('ex').value.trim(),reps=Math.round(num('reps'));if(!name||!reps){$('tmsg').textContent='Skriv en øvelse og antal reps.';return}
- S.train??={};(S.train[$('date').value]??=[]).push({name,kg:num('kg'),reps});save();$('tmsg').textContent='Sæt tilføjet.';training()};
+ S.train??={};(S.train[$('date').value]??=[]).push({name,kg:num('kg'),reps,plan:S.active?.plan||undefined});save();$('tmsg').textContent='Sæt tilføjet.';training()};
 const DB='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/';
 const DA={'bænkpres':'bench press','skrå':'incline','dødløft':'deadlift','squat':'squat','skulderpres':'shoulder press','roning':'row','armbøjning':'pushup','armstræk':'pushup','mavebøj':'crunch','planke':'plank','udfald':'lunge','benpres':'leg press','nedtræk':'pulldown','håndvægt':'dumbbell','stang':'barbell','kabel':'cable','sidehæv':'lateral raise','lægge':'calf','hofteløft':'hip thrust','pullup':'pullup'};
 let all,timer;
 const load=()=>all??=fetch(DB+'dist/exercises.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{all=null;throw e});
 const clean=t=>t.toLowerCase().replace(/[-\s]/g,'');
 function show(x){
- clearInterval(timer);$('ex').value=x.name;$('hits').replaceChildren();$('demo').hidden=false;
- let i=0;const frame=()=>{$('pic').src=DB+'exercises/'+x.images[i%x.images.length];i++};
- x.images.forEach(p=>new Image().src=DB+'exercises/'+p);frame();timer=setInterval(frame,900);
- $('pic').alt=$('cap').textContent=x.name;training();
+ $('ex').value=x.name;$('hits').replaceChildren();$('demo').hidden=false;
+ $('pic').src=thumb(x);$('pic').alt='Trænede muskler ved '+x.name;
+ $('cap').textContent='Mørkeblå: '+x.primaryMuscles.map(m=>NAMES[m]).join(', ')+(x.secondaryMuscles.length?'. Lyseblå: '+x.secondaryMuscles.map(m=>NAMES[m]).join(', '):'');training();
 }
-let open='';
-function plans(){
- S.plans??={};
- const names=Object.keys(S.plans).sort();
- $('plans').replaceChildren(...names.map(n=>{
-  const box=el('div'),head=el('button',n+' ('+S.plans[n].length+' øvelser)');head.className='sec';head.style.marginBottom='8px';head.onclick=()=>{open=open===n?'':n;plans()};box.append(head);
-  if(open===n){
-   const go=el('button','Start træning');go.style.marginBottom='8px';go.onclick=()=>start(n);box.append(go);
-   S.plans[n].forEach(e=>box.append(card(e)));
-   const del=el('button','Slet planen');del.className='sec';del.style.marginBottom='12px';
-   del.onclick=()=>{if(del.textContent==='Slet planen'){del.textContent='Tryk igen for at slette';return}delete S.plans[n];save();plans()};box.append(del)}
-  return box}));
- if(!names.length)$('plans').append(el('p','Ingen planer endnu. Start en tom træning, log sæt, og gem den her.'));
-}
-$('ps').onclick=()=>{const n=$('pn').value.trim(),ex=[...new Set(((S.train??{})[$('date').value]||[]).map(x=>x.name))];
- if(!n||!ex.length){$('pmsg').textContent='Skriv et navn, og log mindst ét sæt i dag først.';return}
- S.plans??={};S.plans[n]=ex;save();$('pn').value='';$('pmsg').textContent=n+' er gemt.';plans()};
-$('tt').addEventListener('click',plans);
-$('imp').addEventListener('click',plans);
 $('ex').oninput=async()=>{
  clearInterval(timer);$('demo').hidden=true;$('tmsg').textContent='';training();
  let q=$('ex').value.toLowerCase();if(q.trim().length<2){$('hits').replaceChildren();return}
@@ -240,14 +240,19 @@ $('date').addEventListener('change',training);
 ['prev','next','imp'].forEach(i=>$(i).addEventListener('click',training));
 $('date').value=iso(new Date());render();training();
 </script><script>
+function thumb(x){
+ const col=m=>x.primaryMuscles.includes(m)?'#2f7df6':x.secondaryMuscles.includes(m)?'#a9cbff':'#6b6b73';
+ const half=(list,dx)=>{const h=`<path d="${SIL}" fill="#3a3a41"/>`+Object.entries(list).map(([m,d])=>`<path d="${d}" fill="${col(m)}" stroke="#000" stroke-width="1.2"/>`).join('');return `<g transform="translate(${dx})"><ellipse cx="100" cy="30" rx="16" ry="21" fill="#3a3a41"/><g>${h}</g><g transform="matrix(-1 0 0 1 200 0)">${h}</g></g>`};
+ return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 390">${half(FRONT,0)}${half(BACK,200)}</svg>`);
+}
 const info=n=>all&&load().then(d=>d.find(x=>x.name.toLowerCase()===n.toLowerCase()));
 function card(name){
  const b=el('button'),img=el('img'),t=el('span',name);b.className='item sec';b.style.textAlign='left';
  img.width=72;img.alt='';img.style.borderRadius='8px';img.hidden=true;
- const prev=Object.keys(S.train??{}).filter(d=>S.train[d].some(x=>x.name===name)).sort().pop();
- if(prev)t.append(el('small','Sidst: '+S.train[prev].filter(x=>x.name===name).map(x=>x.kg+'×'+x.reps).join(', ')));
+ const lt=lastTime(name,iso(new Date()),S.active?.plan||open);
+ if(lt)t.append(el('small',lt));
  b.append(img,t);
- load().then(d=>{const x=d.find(x=>x.name.toLowerCase()===name.toLowerCase());if(x){img.dataset.f=x.images.join('|');img.src=DB+'exercises/'+x.images[0];img.hidden=false}}).catch(()=>{});
+ load().then(d=>{const x=d.find(x=>x.name.toLowerCase()===name.toLowerCase());if(x){img.src=thumb(x);img.hidden=false}}).catch(()=>{});
  b.onclick=()=>{$('ex').value=name;$('hits').replaceChildren();training();load().then(d=>{const x=d.find(x=>x.name===name);if(x)show(x)}).catch(()=>{});$('ex').scrollIntoView()};
  return b;
 }
@@ -313,5 +318,27 @@ $('toplan').onclick=()=>{const n=$('pn').value.trim(),e=$('ex').value.trim();
 ['tt','prev','next','imp'].forEach(i=>$(i).addEventListener('click',cardio));
 $('date').addEventListener('change',cardio);
 swDraw();cardio();
+</script>
+<script>
+(()=>{
+const train=$('train'),mk=()=>el('div'),nav=mk(),log=mk(),pl=mk(),co=mk(),save_=el('details');
+const h=t=>[...train.querySelectorAll('h2')].find(x=>x.textContent===t);
+const range=(from,to)=>{const out=[];for(let n=from;n&&n!==to;n=n.nextElementSibling)out.push(n);return out};
+const hPlans=h('Mine planer'),hDay=h('Dagens træning'),hCardio=h('Kondi'),hAdd=h('Tilføj sæt');
+const day=range(hDay,hCardio),cardioNodes=range(hCardio,hAdd),add=range(hAdd,null);
+const nameRow=$('pn').parentElement,toRow=$('toplan').parentElement,msg=$('pmsg');
+save_.append(el('summary','Gem i en plan'),nameRow,toRow,msg);
+log.append($('live'),...day,...add,save_);
+pl.append($('empty').parentElement,hPlans,$('plans'));
+co.append(...cardioNodes);
+nav.className='row';nav.style.marginTop='8px';
+const panes=[['I dag',log],['Planer',pl],['Kondi',co]];
+const show=p=>{panes.forEach(([,d],i)=>{d.hidden=d!==p;nav.children[i].className=d===p?'':'sec'})};
+panes.forEach(([t,d])=>{const b=el('button',t);b.onclick=()=>show(d);nav.append(b)});
+train.replaceChildren(nav,log,pl,co);
+$('plans').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&(b.classList.contains('item')||b.textContent==='Start træning'))show(log)},true);
+$('empty').addEventListener('click',()=>show(log));
+show(log);
+})();
 </script>
 </body></html>
