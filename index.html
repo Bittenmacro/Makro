@@ -107,11 +107,13 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg'
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const num=id=>Math.max(0,parseFloat($(id).value.replace(',','.'))||0);
 const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text||'';return e};
+/* trafiklys for kalorier: blå under, grøn ±5 %, orange op til 15 % over, rød derover */
+const light=(n,g)=>!g||n<g*.95?'var(--kc)':n<=g*1.05?'#34a853':n<=g*1.15?'#f08c2e':'#e5343f';
 function week(){
  const sel=$('date').value,mon=new Date(sel+'T12:00');mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
  const days=Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);return {d,kc:(S.days[iso(d)]||[]).reduce((a,x)=>a+x.c*x.g/100,0)}});
  const max=Math.max(S.goal.c,...days.map(x=>x.kc),1);
- $('week').replaceChildren(...days.map(x=>{const c=el('div'),b=el('i');if(iso(x.d)===sel)c.className='on';b.style.height=x.kc/max*28+'px';
+ $('week').replaceChildren(...days.map(x=>{const c=el('div'),b=el('i');if(iso(x.d)===sel)c.className='on';b.style.height=x.kc/max*28+'px';b.style.background=light(x.kc,S.goal.c);
   c.append(b,el('span',x.d.toLocaleDateString('da-DK',{weekday:'narrow'})),el('em',x.d.getDate()));
   c.onclick=()=>{$('date').value=iso(x.d);$('date').dispatchEvent(new Event('change'))};return c}));
 }
@@ -900,7 +902,7 @@ button.ico{display:inline-grid;place-items:center;background:none;color:var(--mu
 .fring{width:48px;height:48px;border-radius:50%;margin:6px auto 0;display:grid;place-items:center}
 .fring i{width:38px;height:38px;border-radius:50%;background:var(--field);display:grid;place-items:center;font-style:normal;font-size:.65rem;color:var(--ink)}
 @property --pct{syntax:'<percentage>';inherits:false;initial-value:0%}
-.ring{transition:--pct .6s ease;background:conic-gradient(var(--kc) var(--pct),var(--line) 0)!important}
+.ring{transition:--pct .6s ease;background:conic-gradient(var(--rc,var(--kc)) var(--pct),var(--line) 0)!important}
 @keyframes pop{50%{transform:scale(1.25)}}
 .wr.ok button{animation:pop .3s}
 .wr.ok{transition:background-color .3s}
@@ -930,7 +932,7 @@ render=()=>{old();
   {bar.remove();const c=el('div'),pct=goal?Math.min(100,eaten/goal*100):0;c.className='fring';c.style.background=`conic-gradient(var(${col}) ${pct}%,var(--line) 0)`;c.append(el('i',goal?Math.round(eaten/goal*100)+'%':'-'));t.append(c)}return t}));
  if($('bars').nextSibling?.textContent.startsWith('Fiber:'))$('bars').nextSibling.hidden=true;
  const ring=document.querySelector('.ring'),m=S.goal.c?Math.min(100,list.reduce((t,x)=>t+x.c*x.g/100,0)/S.goal.c*100):0;
- ring.style.setProperty('--pct',m+'%');
+ ring.style.setProperty('--pct',m+'%');ring.style.setProperty('--rc',light(list.reduce((t,x)=>t+x.c*x.g/100,0),S.goal.c));
 };
 render();icons();
 })();
