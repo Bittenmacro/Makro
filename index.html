@@ -668,7 +668,7 @@ live=()=>{
  const on=!!S.active;resume.hidden=!(on&&small);wo.hidden=!on||small;document.body.style.overflow=wo.hidden?'':'hidden';
  if(!on)return;setup();save();draw();
 };
-start=plan=>{S.active={plan,start:Date.now()};small=false;$('date').value=iso(new Date());save();render();training();live()};
+start=plan=>{S.active={plan,start:Date.now(),day:$('date').value};small=false;save();render();training();live()};
 resume.onclick=()=>{small=false;live()};
 setInterval(()=>{
  if(S.active&&$('wclock'))$('wclock').textContent=clock();
@@ -993,6 +993,21 @@ const add=el('button','Se eller tilføj GIF');add.className='sec';add.style.marg
 const oldShow=show;
 show=x=>{oldShow(x);const fig=$('pic').src;add.onclick=()=>openGif(x.name,fig);get(x.name).then(b=>{if(b&&$('ex').value===x.name)$('pic').src=URL.createObjectURL(b)})};
 render();
+})();
+</script>
+<script>
+(()=>{
+const go=v=>{const d=v===0?new Date():new Date($('date').value+'T12:00');if(v)d.setDate(d.getDate()+v);$('date').value=iso(d);$('date').dispatchEvent(new Event('change'))};
+const mk=(t,fn,label)=>{const b=el('button',t);b.className='sec';b.onclick=fn;if(label)b.setAttribute('aria-label',label);return b};
+const nav=el('div');nav.className='row';
+nav.append(mk('‹ Uge',()=>go(-7),'Forrige uge'),mk('I dag',()=>go(0),'Gå til i dag'),mk('Uge ›',()=>go(7),'Næste uge'));
+$('week').before(nav);
+const line=el('p');line.style.cssText='text-align:center;font-weight:700;margin:8px 0';$('date').parentElement.after(line);
+const sheetLine=el('p');sheetLine.style.cssText='text-align:center;color:var(--mute)';$('sheet').firstChild.after(sheetLine);
+const show_=()=>{const d=$('date').value,t=new Date(d+'T12:00').toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});
+ line.textContent=d===iso(new Date())?'I dag, '+t:'Du redigerer '+t;line.style.color=d===iso(new Date())?'var(--mute)':'var(--f)';sheetLine.textContent='Tilføjes til '+t};
+['date','prev','next'].forEach(i=>$(i).addEventListener(i==='date'?'change':'click',show_));
+show_();
 })();
 </script>
 </body></html>
