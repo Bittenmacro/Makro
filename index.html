@@ -3,6 +3,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="Makro">
 <meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Makro-tracker</title>
 <meta name="claude:search" content="En dansk makro- og kalorietracker. Man logger mad, gemmer faste fødevarer og følger dagens kalorier, protein, kulhydrat og fedt mod egne mål.">
 <style>
@@ -385,16 +388,17 @@ const open_=el('button','+ Ny plan'),box=el('div'),name=el('input'),q=el('input'
 let picked=[],editing='';box.hidden=true;open_.className='sec';open_.style.margin='0 0 10px';
 name.placeholder='Plannavn, fx Overkrop';q.placeholder='Søg øvelse, fx curl';name.setAttribute('aria-label','Plannavn');q.setAttribute('aria-label','Søg øvelse');name.style.marginBottom=q.style.marginBottom='8px';msg.setAttribute('role','status');
 let sets={};
+const move=(i,v)=>{picked.splice(i+v,0,...picked.splice(i,1));draw()};
+const small=(t,label,fn,off)=>{const b=el('button',t);b.className='sec mini';b.setAttribute('aria-label',label);b.disabled=!!off;b.onclick=fn;return b};
 const draw=()=>chosen.replaceChildren(...picked.map((n,i)=>{
- const d=el('div'),top=el('div'),row=el('div'),note=el('input'),count=el('span'),x=el('button','×'),up=el('button','↑'),less=el('button','−'),more=el('button','+ Tilføj sæt');
- d.style.cssText='border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:8px';top.className=row.className='row';top.style.alignItems=row.style.alignItems='center';
- const name_=el('strong',n);name_.style.flex='1';x.className=up.className=less.className=more.className='sec';x.style.width=up.style.width=less.style.width='48px';x.style.flex=up.style.flex=less.style.flex='none';
- x.setAttribute('aria-label','Fjern '+n);up.setAttribute('aria-label','Flyt '+n+' op');less.setAttribute('aria-label','Fjern et sæt fra '+n);
- x.onclick=()=>{picked.splice(i,1);draw()};up.onclick=()=>{picked.splice(i-1,0,...picked.splice(i,1));draw()};up.hidden=!i;
- sets[n]??=1;count.textContent=sets[n]+' sæt';count.style.cssText='flex:none;min-width:52px';
- less.onclick=()=>{sets[n]=Math.max(1,sets[n]-1);draw()};more.onclick=()=>{sets[n]++;draw()};
+ const d=el('div'),top=el('div'),row=el('div'),img=el('img'),note=el('input');d.className='card';top.className='exh';row.className='row';row.style.cssText='align-items:center;margin:10px 0';
+ img.alt='';load().then(l=>{const x=l.find(x=>x.name===n);if(x)img.src=thumb(x)}).catch(()=>{});
+ const title=el('strong',n);title.style.flex='1';top.append(img,title,small('↑','Flyt '+n+' op',()=>move(i,-1),!i),small('↓','Flyt '+n+' ned',()=>move(i,1),i===picked.length-1));
+ sets[n]??=1;const count=el('span',sets[n]+' sæt'),more=el('button','+ Tilføj sæt');count.style.cssText='flex:1;text-align:center';more.className='sec';more.onclick=()=>{sets[n]++;draw()};
+ row.append(small('−','Fjern et sæt fra '+n,()=>{sets[n]=Math.max(1,sets[n]-1);draw()}),count,more);
  S.notes??={};note.placeholder='Tilføj note';note.setAttribute('aria-label','Note til '+n);note.value=S.notes[n]||'';note.oninput=()=>{S.notes[n]=note.value;save()};
- top.append(name_,up,x);row.append(count,less,more);d.append(top,row,note);return d}));
+ const del=el('button','Fjern øvelse');del.className='sec mini';del.style.cssText='margin-top:8px;color:var(--p);width:auto';del.setAttribute('aria-label','Fjern '+n);del.onclick=()=>{picked.splice(i,1);draw()};
+ d.append(top,row,note,del);return d}));
 const add=n=>{if(!picked.includes(n))picked.push(n);q.value='';hits.replaceChildren();draw()};
 const option=(t,n)=>{const b=el('button',t);b.className='sec';b.style.marginBottom='6px';b.onclick=()=>add(n);return b};
 q.oninput=async()=>{
@@ -410,7 +414,8 @@ ok.onclick=()=>{const n=name.value.trim();if(!n||!picked.length){msg.textContent
  S.planSets??={};if(editing&&editing!==n){delete S.plans[editing];delete S.planSets[editing]}S.planSets[n]={...sets};sets={};editing='';S.plans[n]=picked;save();picked=[];name.value='';msg.textContent='';draw();box.hidden=true;open=n;plans()};
 open_.onclick=()=>{if(editing){editing='';sets={};picked=[];name.value='';draw()}box.hidden=!box.hidden;msg.textContent='';plans()};
 editPlan=n=>{editing=n;picked=[...S.plans[n]];sets={...S.planSets?.[n]};name.value=n;msg.textContent='Tilføj, fjern eller flyt øvelser, og tryk Gem plan.';draw();box.hidden=false;box.scrollIntoView()};
-box.append(name,q,hits,chosen,ok,msg);
+box.id='editor';const bar=el('div'),cancel=el('button','Annuller'),title=el('strong','Redigér plan');bar.className='wh';title.style.cssText='flex:1;text-align:center';cancel.className='sec';ok.style.width='auto';
+cancel.onclick=()=>{box.hidden=true;editing='';sets={};picked=[];name.value='';msg.textContent='';draw()};bar.append(cancel,title,ok);box.append(bar,msg,name,chosen,q,hits);
 $('plans').before(open_,box);
 })();
 </script>
@@ -618,7 +623,9 @@ function check(n,r){
 }
 function exercise(n){
  const box=el('section'),head=el('div'),img=el('img'),note=el('input'),a=S.active,prev=prevSets(n);box.className='card';head.className='exh';img.alt='';
- head.append(img,el('strong',n));load().then(d=>{const x=d.find(x=>x.name===n);if(x)img.src=thumb(x)}).catch(()=>{});
+ const title=el('strong',n);title.style.flex='1';head.append(img,title);
+ [['↑',-1,'op'],['↓',1,'ned']].forEach(([t,v,w])=>{const i=a.ex.indexOf(n),m=btn(t,()=>{a.ex.splice(i+v,0,...a.ex.splice(i,1));save();draw()},true);m.className='sec mini';m.disabled=i+v<0||i+v>=a.ex.length;m.setAttribute('aria-label','Flyt '+n+' '+w);head.append(m)});
+ load().then(d=>{const x=d.find(x=>x.name===n);if(x)img.src=thumb(x)}).catch(()=>{});
  S.notes??={};note.placeholder='Tilføj note';note.value=S.notes[n]||'';note.setAttribute('aria-label','Note til '+n);note.style.margin='8px 0';note.oninput=()=>{S.notes[n]=note.value;save()};
  const th=el('div');th.className='wr';['Sæt','Forrige','Kg','Reps','✓'].forEach(t=>th.append(el('small',t)));box.append(head,note,th);
  a.rows[n].forEach((r,i)=>{const row=el('div');row.className='wr'+(r.id?' ok':'');row.append(el('b',i+1),el('small',prev[i]?prev[i].kg+' × '+prev[i].reps:'-'));
@@ -746,6 +753,178 @@ S.since??=Date.now();if(hasData&&Date.now()-(S.backupAt||S.since)>7*864e5)warn.h
 $('imp').addEventListener('click',()=>{weights();meals()});
 save();weights();meals();history_();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+<style>
+#editor{position:fixed;inset:0;z-index:16;background:#000;overflow:auto;padding:env(safe-area-inset-top) 14px 60px}
+#editor>*{max-width:30rem;margin-left:auto;margin-right:auto}
+#editor .card{margin:12px auto}
+.mini{width:42px;min-height:38px;padding:0;flex:none}
+.mini:disabled{opacity:.25}
+</style>
+<script>
+(()=>{
+/* navn|kcal|protein|kulhydrat|fedt|fiber (pr. 100 g)|mål|gram pr. mål */
+const BASICS=`Æg S|143|13|1|10|0|stk|48
+Æg M/L|143|13|1|10|0|stk|60
+Æggehvide|50|11|1|0|0|stk|33
+Æble|52|0.3|12|0.2|2.4|stk|150
+Banan|89|1.1|20|0.3|2.6|stk|120
+Pære|57|0.4|12|0.1|3|stk|165
+Appelsin|47|0.9|9|0.1|2.4|stk|160
+Clementin|47|0.9|10|0.2|1.7|stk|75
+Kiwi|61|1.1|12|0.5|3|stk|75
+Jordbær|32|0.7|6|0.3|2|g|1
+Blåbær|57|0.7|12|0.3|2.4|g|1
+Hindbær|52|1.2|5|0.7|6.5|g|1
+Vindruer|69|0.7|17|0.2|0.9|g|1
+Ananas|50|0.5|12|0.1|1.4|g|1
+Mango|60|0.8|13|0.4|1.6|g|1
+Vandmelon|30|0.6|7|0.2|0.4|g|1
+Avocado|160|2|2|15|7|stk|150
+Kartoffel, rå|77|2|15|0.1|2|stk|90
+Søde kartofler, rå|86|1.6|17|0.1|3|g|1
+Gulerod|41|0.9|7|0.2|2.8|stk|75
+Agurk|15|0.7|3|0.1|0.5|g|1
+Tomat|18|0.9|3|0.2|1.2|stk|90
+Peberfrugt|31|1|5|0.3|2|stk|150
+Broccoli|34|2.8|4|0.4|2.6|g|1
+Blomkål|25|1.9|3|0.3|2|g|1
+Spinat|23|2.9|1.4|0.4|2.2|g|1
+Salat|15|1.4|1.6|0.2|1.3|g|1
+Løg|40|1.1|8|0.1|1.7|stk|100
+Champignon|22|3.1|2|0.3|1|g|1
+Majs, dåse|80|2.6|15|1|2|g|1
+Ærter, frost|77|5|10|0.4|5|g|1
+Kidneybønner, dåse|100|7|13|0.5|7|g|1
+Kikærter, dåse|120|7|15|2.5|6|g|1
+Linser, kogte|116|9|17|0.4|8|g|1
+Kyllingebryst, rå|110|23|0|1.5|0|g|1
+Kyllingelår, rå|145|19|0|8|0|g|1
+Kalkunbryst, rå|105|24|0|1|0|g|1
+Hakket oksekød 4-7%|130|21|0|5|0|g|1
+Hakket oksekød 8-12%|180|20|0|11|0|g|1
+Hakket svine- og kalvekød|210|18|0|15|0|g|1
+Oksemørbrad, rå|130|22|0|4.5|0|g|1
+Svinemørbrad, rå|115|22|0|3|0|g|1
+Bacon, rå|300|14|1|27|0|skive|15
+Leverpostej|280|11|6|23|1|g|1
+Skinkepålæg|105|19|1|3|0|skive|15
+Spegepølse|420|18|2|38|0|skive|8
+Laks, rå|200|20|0|13|0|g|1
+Torsk, rå|80|18|0|0.7|0|g|1
+Rejer|80|18|0|1|0|g|1
+Tun i vand|110|25|0|1|0|g|1
+Makrel i tomat|200|14|5|14|0|g|1
+Rugbrød|210|6|37|2.5|9|skive|50
+Franskbrød|265|9|50|3|3|skive|35
+Toastbrød|265|8|48|4|3|skive|28
+Bolle|280|9|52|4|3|stk|70
+Knækbrød|350|10|65|3|14|stk|12
+Tortilla|300|8|50|7|3|stk|60
+Havregryn|379|13|67|7|10|dl|38
+Müsli|370|10|62|8|8|dl|45
+Cornflakes|375|7|84|1|3|dl|13
+Ris, kogte|130|2.7|28|0.3|0.4|g|1
+Ris, rå|360|7|79|1|1.3|dl|77
+Pasta, kogt|150|5|30|1|2|g|1
+Pasta, rå|360|13|72|2|3|g|1
+Bulgur, rå|345|12|69|1.5|10|dl|75
+Sødmælk|64|3.4|4.7|3.5|0|dl|103
+Letmælk|47|3.5|5|1.5|0|dl|103
+Minimælk|38|3.5|5|0.5|0|dl|103
+Skummetmælk|35|3.5|5|0.1|0|dl|103
+Havremælk|45|1|7|1.5|0.8|dl|103
+Skyr naturel|63|11|4|0.2|0|dl|105
+Græsk yoghurt 10%|130|4|4|10|0|dl|105
+A38|50|3.4|4.7|1.5|0|dl|103
+Hytteost|90|12|3|4|0|g|1
+Ost 45+|350|27|0|27|0|skive|20
+Mozzarella|250|18|2|19|0|g|1
+Feta|270|15|1|23|0|g|1
+Fløde 38%|370|2|3|39|0|dl|100
+Smør|737|1|1|81|0|spsk|14
+Olivenolie|884|0|0|100|0|spsk|14
+Mayonnaise|720|1|1|79|0|spsk|14
+Remoulade|420|1|14|40|1|spsk|15
+Ketchup|100|1|23|0.1|0.5|spsk|17
+Sukker|387|0|100|0|0|tsk|4
+Honning|304|0|82|0|0|tsk|7
+Nutella|540|6|58|31|3|spsk|20
+Peanutbutter|600|25|16|50|6|spsk|16
+Mandler|580|21|9|50|12|g|1
+Valnødder|650|15|7|65|7|g|1
+Cashewnødder|553|18|27|44|3|g|1
+Peanuts|567|26|8|49|9|g|1
+Rosiner|300|3|73|0.5|4|g|1
+Mørk chokolade|550|7|35|40|11|g|1
+Mælkechokolade|535|8|58|30|2|g|1
+Chips|540|6|52|34|4|g|1
+Proteinpulver|380|75|8|6|1|scoop|30`.split('\n').map(l=>l.split('|'));
+const q=$('bq'),out=$('bh'),old=q.oninput;q.placeholder='Søg madvare, fx æg eller æble';
+q.oninput=()=>{
+ const t=q.value.trim().toLowerCase();old();if(!t)return;
+ const found=BASICS.filter(b=>b[0].toLowerCase().includes(t)).sort((a,b)=>b[0].toLowerCase().startsWith(t)-a[0].toLowerCase().startsWith(t));
+ if(!found.length)return;
+ const names=new Set(found.map(b=>b[0]));
+ const rest=[...out.querySelectorAll('button')].filter(b=>!names.has(b.textContent));
+ out.replaceChildren(...found.slice(0,25).map(([n,c,p,k,f,fi,u,g])=>{const b=el('button',n+' ('+c+' kcal/100 g)');b.className='sec';b.style.marginBottom='6px';
+  b.onclick=()=>{[['name',n],['c',c],['p',p],['k',k],['f',f],['fi',fi],['u',u],['gp',g],['g',u==='g'?100:1],['code','']].forEach(([i,v])=>$(i).value=v);out.replaceChildren();q.value=n;
+   $('bi').textContent=u==='g'?'':'1 '+u+' er ca. '+g+' g og '+Math.round(c*g/100)+' kcal.'};return b}),...rest);
+};
+})();
+</script>
+<style>
+/* ens afstande og skrift, én tydelig hovedknap */
+body{font-size:16px}
+.card,details{padding:16px;margin:12px 0;border-radius:20px}
+.card h2,h2{font-size:1.1rem}
+.row{gap:8px;margin-bottom:8px}
+button{font-size:1rem}
+#train>.row button:not(.sec){background:#f4f4f6;color:#000}
+#tabs button,#tabs button.sec{background:none}
+#tabs button:not(.sec){color:var(--kc)}
+button:active{transform:scale(.97)}
+button{transition:transform .12s,background-color .2s}
+button.ico{display:inline-grid;place-items:center;background:none;color:var(--mute);width:38px;min-height:38px;padding:0;flex:none}
+#bars{grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{background:var(--field);border-radius:14px;padding:10px 6px;text-align:center;font-size:.72rem;color:var(--mute)}
+.tile strong{display:block;font-size:1.15rem;color:var(--ink)}
+.tile .bar{margin-top:6px}
+.bar i{transition:width .5s}
+@property --pct{syntax:'<percentage>';inherits:false;initial-value:0%}
+.ring{transition:--pct .6s ease;background:conic-gradient(var(--kc) var(--pct),var(--line) 0)!important}
+@keyframes pop{50%{transform:scale(1.25)}}
+.wr.ok button{animation:pop .3s}
+.wr.ok{transition:background-color .3s}
+.item,.set{touch-action:pan-y}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>
+(()=>{
+['ps','goal','find','swb','shop'].forEach(i=>$(i)?.classList.add('sec'));
+/* ikoner i stedet for tegn */
+const svg=p=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
+const ICON={'×':['M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3','Slet'],'↑':['M12 19V5M6 11l6-6 6 6','Flyt op'],'↓':['M12 5v14M6 13l6 6 6-6','Flyt ned'],'→':['M9 9h11v11H9zM5 15H4V4h11v1','Kopiér']};
+const icons=()=>document.querySelectorAll('button:not(.ico)').forEach(b=>{const i=ICON[b.textContent];if(!i)return;if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',i[1]);b.classList.add('ico');b.innerHTML=svg(i[0])});
+new MutationObserver(icons).observe(document.body,{childList:true,subtree:true});
+/* swipe til venstre for at slette */
+let row,x0,y0,dx=0;
+addEventListener('touchstart',e=>{row=e.target.closest('.item,.set:not(.th)');if(e.target.closest('input,textarea'))row=null;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0},{passive:true});
+addEventListener('touchmove',e=>{if(!row)return;const x=e.touches[0].clientX-x0;if(Math.abs(e.touches[0].clientY-y0)>Math.abs(x)){row.style.transform='';row=null;return}dx=Math.min(0,x);row.style.transform=`translateX(${dx}px)`},{passive:true});
+addEventListener('touchend',()=>{if(!row)return;row.style.transform='';if(dx<-90)[...row.querySelectorAll('button')].find(b=>/^(Slet|Fjern)/.test(b.getAttribute('aria-label')||''))?.click();row=null});
+/* makrofliser */
+const old=render;
+render=()=>{old();
+ const list=S.days[$('date').value]||[],sum=k=>Math.round(list.reduce((t,x)=>t+(x[k]||0)*x.g/100,0));
+ $('bars').replaceChildren(...[['p','Protein','--p'],['k','Kulhydrat','--k'],['f','Fedt','--f'],['fi','Fiber','--kc']].map(([k,label,col])=>{
+  const t=el('div'),eaten=sum(k),goal=S.goal[k],bar=el('div'),i=el('i');t.className='tile';bar.className='bar';i.style.cssText=`width:${goal?Math.min(100,eaten/goal*100):0}%;background:var(${col})`;bar.append(i);
+  t.append(label,el('strong',(goal?Math.abs(goal-eaten):eaten)+' g'),el('span',goal?(eaten>goal?'over':'tilbage'):'spist'),bar);return t}));
+ if($('bars').nextSibling?.textContent.startsWith('Fiber:'))$('bars').nextSibling.hidden=true;
+ const ring=document.querySelector('.ring'),m=S.goal.c?Math.min(100,list.reduce((t,x)=>t+x.c*x.g/100,0)/S.goal.c*100):0;
+ ring.style.setProperty('--pct',m+'%');
+};
+render();icons();
 })();
 </script>
 </body></html>
