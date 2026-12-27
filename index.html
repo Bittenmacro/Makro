@@ -247,9 +247,14 @@ function show(x){
 let open='',editPlan,openFood;
 function plans(){
  S.plans??={};
- const names=Object.keys(S.plans).sort();
+ const rank=n=>{const i=(S.order??[]).indexOf(n);return i<0?1e9:i};
+ const names=Object.keys(S.plans).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'da'));
  $('plans').replaceChildren(...names.map(n=>{
-  const box=el('div'),head=el('button',n+' ('+S.plans[n].length+' øvelser)');head.className='sec';head.style.marginBottom='8px';head.onclick=()=>{open=open===n?'':n;plans()};box.append(head);
+  const box=el('div'),head=el('button',n+' ('+S.plans[n].length+' øvelser)');head.className='sec';head.style.marginBottom='8px';head.onclick=()=>{open=open===n?'':n;plans()};
+  const line=el('div');line.className='row';line.style.alignItems='flex-start';head.style.flex='1';line.append(head);
+  [['↑',-1,'op'],['↓',1,'ned']].forEach(([t,v,w])=>{const i=names.indexOf(n),m=el('button',t);m.className='sec mini';m.disabled=i+v<0||i+v>=names.length;m.setAttribute('aria-label','Flyt planen '+n+' '+w);
+   m.onclick=()=>{const o=[...names];o.splice(i+v,0,...o.splice(i,1));S.order=o;save();plans()};line.append(m)});
+  box.append(line);
   if(open===n){
    const go=el('button','Start træning');go.style.marginBottom='8px';go.onclick=()=>start(n);box.append(go);
    const ed=el('button','Rediger plan');ed.className='sec';ed.style.margin='0 0 8px 8px';ed.onclick=()=>editPlan(n);box.append(ed);
@@ -411,7 +416,7 @@ q.oninput=async()=>{
 };
 ok.onclick=()=>{const n=name.value.trim();if(!n||!picked.length){msg.textContent='Giv planen et navn, og vælg mindst én øvelse.';return}
  S.plans??={};if(S.plans[n]&&n!==editing){msg.textContent='Du har allerede en plan med det navn.';return}
- S.planSets??={};if(editing&&editing!==n){delete S.plans[editing];delete S.planSets[editing]}S.planSets[n]={...sets};sets={};editing='';S.plans[n]=picked;save();picked=[];name.value='';msg.textContent='';draw();box.hidden=true;open=n;plans()};
+ S.planSets??={};if(editing&&editing!==n){S.order=S.order?.map(x=>x===editing?n:x);delete S.plans[editing];delete S.planSets[editing]}S.planSets[n]={...sets};sets={};editing='';S.plans[n]=picked;save();picked=[];name.value='';msg.textContent='';draw();box.hidden=true;open=n;plans()};
 open_.onclick=()=>{if(editing){editing='';sets={};picked=[];name.value='';draw()}box.hidden=!box.hidden;msg.textContent='';plans()};
 editPlan=n=>{editing=n;picked=[...S.plans[n]];sets={...S.planSets?.[n]};name.value=n;msg.textContent='Tilføj, fjern eller flyt øvelser, og tryk Gem plan.';draw();box.hidden=false;box.scrollIntoView()};
 box.id='editor';const bar=el('div'),cancel=el('button','Annuller'),title=el('strong','Redigér plan');bar.className='wh';title.style.cssText='flex:1;text-align:center';cancel.className='sec';ok.style.width='auto';
