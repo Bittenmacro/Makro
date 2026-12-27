@@ -927,7 +927,7 @@ render=()=>{old();
  $('bars').replaceChildren(...[['p','Protein','--p'],['k','Kulhydrat','--k'],['f','Fedt','--f'],['fi','Fiber','--kc']].map(([k,label,col])=>{
   const t=el('div'),eaten=sum(k),goal=S.goal[k],bar=el('div'),i=el('i');t.className='tile';bar.className='bar';i.style.cssText=`width:${goal?Math.min(100,eaten/goal*100):0}%;background:var(${col})`;bar.append(i);
   t.append(label,el('strong',(goal?Math.abs(goal-eaten):eaten)+' g'),el('span',goal?(eaten>goal?'over':'tilbage'):'spist'),bar);
-  if(k==='fi'){bar.remove();const c=el('div'),pct=goal?Math.min(100,eaten/goal*100):0;c.className='fring';c.style.background=`conic-gradient(var(--kc) ${pct}%,var(--line) 0)`;c.append(el('i',goal?Math.round(eaten/goal*100)+'%':'-'));t.append(c)}return t}));
+  {bar.remove();const c=el('div'),pct=goal?Math.min(100,eaten/goal*100):0;c.className='fring';c.style.background=`conic-gradient(var(${col}) ${pct}%,var(--line) 0)`;c.append(el('i',goal?Math.round(eaten/goal*100)+'%':'-'));t.append(c)}return t}));
  if($('bars').nextSibling?.textContent.startsWith('Fiber:'))$('bars').nextSibling.hidden=true;
  const ring=document.querySelector('.ring'),m=S.goal.c?Math.min(100,list.reduce((t,x)=>t+x.c*x.g/100,0)/S.goal.c*100):0;
  ring.style.setProperty('--pct',m+'%');
@@ -966,6 +966,33 @@ document.addEventListener('click',e=>{
  if(i&&!i.closest('#editor'))open_(i.parentElement.querySelector('strong').textContent);
  else if(e.target.id==='pic')open_($('ex').value);
 });
+})();
+</script>
+<style>
+#gif{position:fixed;inset:0;z-index:30;background:#000;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 14px 40px;text-align:center}
+#gif img{display:block;width:100%;max-width:30rem;max-height:60vh;object-fit:contain;margin:14px auto;border-radius:16px}
+.exh img{cursor:pointer}
+</style>
+<script>
+(()=>{
+/* egne GIF’er gemmes i telefonens IndexedDB, ikke i backup eller på GitHub */
+const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('makro-gif',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>ok(r.result);r.onerror=no});
+const run=async(mode,fn)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('g',mode),q=fn(t.objectStore('g'));t.oncomplete=()=>ok(q.result);t.onerror=no})};
+const get=n=>run('readonly',o=>o.get(n)).catch(()=>null);
+const box=el('div'),title=el('h2'),img=el('img'),label=el('label','Vælg GIF fra telefonen'),file=el('input'),del=el('button','Fjern GIF'),close=el('button','Luk'),msg=el('p');
+box.id='gif';box.hidden=true;file.type='file';file.accept='image/gif,image/webp,image/*';label.append(file);del.className=close.className='sec';del.style.margin='10px 0';img.alt='';
+box.append(close,title,img,msg,label,del);document.body.append(box);
+let name='',fallback='';
+async function paint(){const blob=await get(name);if(img.src.startsWith('blob:'))URL.revokeObjectURL(img.src);img.src=blob?URL.createObjectURL(blob):fallback;del.hidden=!blob}
+const openGif=(n,src)=>{name=n;fallback=src;title.textContent=n;msg.textContent='';box.hidden=false;paint()};
+file.onchange=async()=>{const f=file.files[0];if(!f)return;try{await run('readwrite',o=>o.put(f,name));msg.textContent='GIF gemt.'}catch(e){msg.textContent='Kunne ikke gemme filen.'}file.value='';paint()};
+del.onclick=async()=>{await run('readwrite',o=>o.delete(name)).catch(()=>{});paint()};
+close.onclick=()=>box.hidden=true;
+document.addEventListener('click',e=>{const i=e.target.closest('.exh img');if(i)openGif(i.parentElement.querySelector('strong').textContent,i.src)});
+const add=el('button','Se eller tilføj GIF');add.className='sec';add.style.marginTop='8px';$('demo').append(add);
+const oldShow=show;
+show=x=>{oldShow(x);const fig=$('pic').src;add.onclick=()=>openGif(x.name,fig);get(x.name).then(b=>{if(b&&$('ex').value===x.name)$('pic').src=URL.createObjectURL(b)})};
+render();
 })();
 </script>
 </body></html>
