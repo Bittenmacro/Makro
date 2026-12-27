@@ -105,11 +105,12 @@ const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const num=id=>Math.max(0,parseFloat($(id).value.replace(',','.'))||0);
 const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text||'';return e};
 function week(){
- const sel=$('date').value,base=new Date(sel+'T12:00'),days=[];
- for(let i=6;i>=0;i--){const d=new Date(base);d.setDate(d.getDate()-i);days.push({d,kc:(S.days[iso(d)]||[]).reduce((a,x)=>a+x.c*x.g/100,0)})}
+ const sel=$('date').value,mon=new Date(sel+'T12:00');mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
+ const days=Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);return {d,kc:(S.days[iso(d)]||[]).reduce((a,x)=>a+x.c*x.g/100,0)}});
  const max=Math.max(S.goal.c,...days.map(x=>x.kc),1);
- $('kb').style.width=(S.goal.c?Math.min(100,days[6].kc/S.goal.c*100):0)+'%';
- $('week').replaceChildren(...days.map((x,i)=>{const c=el('div'),b=el('i');if(i==6)c.className='on';b.style.height=x.kc/max*44+'px';c.append(b,x.d.toLocaleDateString('da-DK',{weekday:'narrow'}));return c}));
+ $('week').replaceChildren(...days.map(x=>{const c=el('div'),b=el('i');if(iso(x.d)===sel)c.className='on';b.style.height=x.kc/max*28+'px';
+  c.append(b,el('span',x.d.toLocaleDateString('da-DK',{weekday:'narrow'})),el('em',x.d.getDate()));
+  c.onclick=()=>{$('date').value=iso(x.d);$('date').dispatchEvent(new Event('change'))};return c}));
 }
 function render(){
  const list=S.days[$('date').value]||[],t={c:0,p:0,k:0,f:0};
@@ -237,7 +238,7 @@ function show(x){
  $('pic').src=thumb(x);$('pic').alt='Trænede muskler ved '+x.name;
  $('cap').textContent='Mørkeblå: '+x.primaryMuscles.map(m=>NAMES[m]).join(', ')+(x.secondaryMuscles.length?'. Lyseblå: '+x.secondaryMuscles.map(m=>NAMES[m]).join(', '):'');training();
 }
-let open='',editPlan;
+let open='',editPlan,openFood;
 function plans(){
  S.plans??={};
  const names=Object.keys(S.plans).sort();
@@ -380,7 +381,17 @@ show(log);
 const open_=el('button','+ Ny plan'),box=el('div'),name=el('input'),q=el('input'),hits=el('div'),chosen=el('div'),ok=el('button','Gem plan'),msg=el('p');
 let picked=[],editing='';box.hidden=true;open_.className='sec';open_.style.margin='0 0 10px';
 name.placeholder='Plannavn, fx Overkrop';q.placeholder='Søg øvelse, fx curl';name.setAttribute('aria-label','Plannavn');q.setAttribute('aria-label','Søg øvelse');name.style.marginBottom=q.style.marginBottom='8px';msg.setAttribute('role','status');
-const draw=()=>chosen.replaceChildren(...picked.map((n,i)=>{const d=el('div'),b=el('button','×');d.className='item';b.className='sec';b.setAttribute('aria-label','Fjern '+n);b.onclick=()=>{picked.splice(i,1);draw()};const up=el('button','↑');up.className='sec';up.setAttribute('aria-label','Flyt '+n+' op');up.disabled=!i;up.onclick=()=>{picked.splice(i-1,0,...picked.splice(i,1));draw()};d.append(el('span',n),up,b);return d}));
+let sets={};
+const draw=()=>chosen.replaceChildren(...picked.map((n,i)=>{
+ const d=el('div'),top=el('div'),row=el('div'),note=el('input'),count=el('span'),x=el('button','×'),up=el('button','↑'),less=el('button','−'),more=el('button','+ Tilføj sæt');
+ d.style.cssText='border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:8px';top.className=row.className='row';top.style.alignItems=row.style.alignItems='center';
+ const name_=el('strong',n);name_.style.flex='1';x.className=up.className=less.className=more.className='sec';x.style.width=up.style.width=less.style.width='48px';x.style.flex=up.style.flex=less.style.flex='none';
+ x.setAttribute('aria-label','Fjern '+n);up.setAttribute('aria-label','Flyt '+n+' op');less.setAttribute('aria-label','Fjern et sæt fra '+n);
+ x.onclick=()=>{picked.splice(i,1);draw()};up.onclick=()=>{picked.splice(i-1,0,...picked.splice(i,1));draw()};up.hidden=!i;
+ sets[n]??=1;count.textContent=sets[n]+' sæt';count.style.cssText='flex:none;min-width:52px';
+ less.onclick=()=>{sets[n]=Math.max(1,sets[n]-1);draw()};more.onclick=()=>{sets[n]++;draw()};
+ S.notes??={};note.placeholder='Tilføj note';note.setAttribute('aria-label','Note til '+n);note.value=S.notes[n]||'';note.oninput=()=>{S.notes[n]=note.value;save()};
+ top.append(name_,up,x);row.append(count,less,more);d.append(top,row,note);return d}));
 const add=n=>{if(!picked.includes(n))picked.push(n);q.value='';hits.replaceChildren();draw()};
 const option=(t,n)=>{const b=el('button',t);b.className='sec';b.style.marginBottom='6px';b.onclick=()=>add(n);return b};
 q.oninput=async()=>{
@@ -393,9 +404,9 @@ q.oninput=async()=>{
 };
 ok.onclick=()=>{const n=name.value.trim();if(!n||!picked.length){msg.textContent='Giv planen et navn, og vælg mindst én øvelse.';return}
  S.plans??={};if(S.plans[n]&&n!==editing){msg.textContent='Du har allerede en plan med det navn.';return}
- if(editing&&editing!==n)delete S.plans[editing];editing='';S.plans[n]=picked;save();picked=[];name.value='';msg.textContent='';draw();box.hidden=true;open=n;plans()};
-open_.onclick=()=>{if(editing){editing='';picked=[];name.value='';draw()}box.hidden=!box.hidden;msg.textContent='';plans()};
-editPlan=n=>{editing=n;picked=[...S.plans[n]];name.value=n;msg.textContent='Tilføj, fjern eller flyt øvelser, og tryk Gem plan.';draw();box.hidden=false;box.scrollIntoView()};
+ S.planSets??={};if(editing&&editing!==n){delete S.plans[editing];delete S.planSets[editing]}S.planSets[n]={...sets};sets={};editing='';S.plans[n]=picked;save();picked=[];name.value='';msg.textContent='';draw();box.hidden=true;open=n;plans()};
+open_.onclick=()=>{if(editing){editing='';sets={};picked=[];name.value='';draw()}box.hidden=!box.hidden;msg.textContent='';plans()};
+editPlan=n=>{editing=n;picked=[...S.plans[n]];sets={...S.planSets?.[n]};name.value=n;msg.textContent='Tilføj, fjern eller flyt øvelser, og tryk Gem plan.';draw();box.hidden=false;box.scrollIntoView()};
 box.append(name,q,hits,chosen,ok,msg);
 $('plans').before(open_,box);
 })();
@@ -456,11 +467,11 @@ render=()=>{oldRender();
  kc.textContent=goal?Math.abs(goal-eaten):eaten;
  sub.textContent=goal?(eaten>goal?'kcal over':'kcal tilbage'):'kcal spist';
  ring.style.background=`conic-gradient(var(--kc) ${goal?Math.min(100,eaten/goal*100):0}%, var(--line) 0)`;
- if(!list.length)return;
  const rows=[...$('log').children];$('log').replaceChildren();
  ['Morgenmad','Frokost','Aftensmad','Snacks','Andet'].forEach(m=>{
-  const idx=list.map((x,i)=>(x.meal||'Andet')===m?i:-1).filter(i=>i>=0);if(!idx.length)return;
+  const idx=list.map((x,i)=>(x.meal||'Andet')===m?i:-1).filter(i=>i>=0);if(!idx.length&&m==='Andet')return;
   const h=el('div');h.className='meal';h.append(el('span',m),el('span',Math.round(idx.reduce((t,i)=>t+kcal(list[i]),0))+' kcal'));
+  if(m!=='Andet'){const p=el('button','+');p.className='sec plus';p.setAttribute('aria-label','Tilføj til '+m);p.onclick=()=>openFood(m);h.append(p)}
   $('log').append(h,...idx.map(i=>rows[i]))});
 };
 const oldTraining=training;
@@ -559,6 +570,128 @@ const draw=attr=>[...BODY.front,...BODY.back].map(([slug,d])=>`<path d="${d}" ${
 const svg=(inner,extra)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1448 1448" ${extra}>${inner}</svg>`;
 thumb=x=>'data:image/svg+xml,'+encodeURIComponent(svg(draw(m=>{const ms=m?m.split(','):[],has=l=>ms.some(a=>l.includes(a));return `fill="${has(x.primaryMuscles)?'#2f7df6':has(x.secondaryMuscles)?'#a9cbff':m?'#77777f':'#4a4a52'}"`}),''));
 $('map').innerHTML=svg(draw(m=>m?`data-m="${m}" fill="#55555d" style="cursor:pointer"`:'fill="#3a3a41"'),'width="100%"');
+})();
+</script>
+<style>
+[hidden]{display:none!important}
+#wo{position:fixed;inset:0;z-index:20;background:#000;overflow:auto;padding:env(safe-area-inset-top) 14px 130px}
+#wo>*{max-width:30rem;margin-left:auto;margin-right:auto}
+.wh{position:sticky;top:env(safe-area-inset-top);background:#000;display:flex;gap:8px;align-items:center;padding:10px 0;z-index:2}
+.wh b{flex:1;font-size:1.6rem;text-align:center}
+.wh button{width:auto;padding:8px 14px}
+.wr{display:grid;grid-template-columns:28px 1fr 64px 64px 44px;gap:6px;align-items:center;padding:6px;border-radius:10px;text-align:center}
+.wr.ok{background:#163a29}
+.wr input{text-align:center;padding:8px 2px}
+.wr small{color:var(--mute)}
+.wr button{padding:0;min-height:40px}
+#rest{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:21;background:#232329;border-radius:18px;padding:10px;display:flex;gap:8px;align-items:center}
+#rest b{flex:1;text-align:center;font-size:1.5rem}
+#rest button{width:auto;padding:6px 12px}
+#rest[hidden]{display:none}
+#resume{position:fixed;left:14px;right:14px;width:auto;bottom:calc(92px + env(safe-area-inset-bottom));z-index:6}
+</style>
+<script>
+(()=>{
+const wo=el('div'),rest=el('div'),resume=el('button','Fortsæt træning');wo.id='wo';rest.id='rest';resume.id='resume';wo.hidden=rest.hidden=resume.hidden=true;
+document.body.append(wo,rest,resume);
+let small=false,until=0;
+const clock=()=>S.active?mmss((Date.now()-S.active.start)/1000):'';
+const btn=(t,fn,sec)=>{const b=el('button',t);if(sec)b.className='sec';b.onclick=fn;return b};
+const prevSets=n=>{const a=S.active,days=Object.keys(S.train??{}).filter(d=>d<a.day).sort().reverse(),of=(d,p)=>S.train[d].filter(x=>x.name===n&&(!p||x.plan===p));
+ const d=(a.plan&&days.find(d=>of(d,a.plan).length))||days.find(d=>of(d).length);if(!d)return [];const same=of(d,a.plan);return same.length?same:of(d)};
+function setup(){
+ const a=S.active;S.train??={};a.day??=iso(new Date());a.ex??=[...((S.plans??{})[a.plan]||[])];a.rows??={};
+ a.ex.forEach(n=>{if(!a.rows[n]){const p=prevSets(n);const len=S.planSets?.[a.plan]?.[n]||p.length||1;a.rows[n]=Array.from({length:len},(_,i)=>{const x=p[i]||p.at(-1)||{kg:'',reps:''};return {kg:x.kg,reps:x.reps,id:0}})}});
+}
+function check(n,r){
+ const a=S.active,list=S.train[a.day]??=[];
+ if(r.id){const i=list.findIndex(x=>x.id===r.id);if(i>=0)list.splice(i,1);r.id=0}
+ else{const kg=Math.max(0,parseFloat(String(r.kg).replace(',','.'))||0),reps=Math.round(parseFloat(r.reps)||0);if(!reps)return false;
+  r.id=Date.now()+Math.random();list.push({name:n,kg,reps,plan:a.plan||undefined,done:true,id:r.id});until=Date.now()+(S.rest||90)*1000}
+ save();return true;
+}
+function exercise(n){
+ const box=el('section'),head=el('div'),img=el('img'),note=el('input'),a=S.active,prev=prevSets(n);box.className='card';head.className='exh';img.alt='';
+ head.append(img,el('strong',n));load().then(d=>{const x=d.find(x=>x.name===n);if(x)img.src=thumb(x)}).catch(()=>{});
+ S.notes??={};note.placeholder='Tilføj note';note.value=S.notes[n]||'';note.setAttribute('aria-label','Note til '+n);note.style.margin='8px 0';note.oninput=()=>{S.notes[n]=note.value;save()};
+ const th=el('div');th.className='wr';['Sæt','Forrige','Kg','Reps','✓'].forEach(t=>th.append(el('small',t)));box.append(head,note,th);
+ a.rows[n].forEach((r,i)=>{const row=el('div');row.className='wr'+(r.id?' ok':'');row.append(el('b',i+1),el('small',prev[i]?prev[i].kg+' × '+prev[i].reps:'-'));
+  ['kg','reps'].forEach(k=>{const inp=el('input');inp.value=r[k];inp.inputMode='decimal';inp.setAttribute('aria-label',k+' sæt '+(i+1));
+   inp.oninput=()=>{r[k]=inp.value;save()};inp.onchange=()=>{if(r.id){check(n,r);check(n,r);draw()}};row.append(inp)});
+  const ok=btn('✓',()=>{if(check(n,r))draw();else row.children[3].focus()},!r.id);ok.setAttribute('aria-label','Sæt '+(i+1)+' udført');row.append(ok);box.append(row)});
+ box.append(btn('+ Tilføj sæt',()=>{const l=a.rows[n].at(-1);a.rows[n].push({kg:l?.kg??'',reps:l?.reps??'',id:0});save();draw()},true));
+ return box;
+}
+function adder(){
+ const box=el('div'),q=el('input'),out=el('div');box.className='card';q.placeholder='Tilføj øvelse, fx bryst';q.setAttribute('aria-label','Tilføj øvelse');
+ q.oninput=async()=>{const t=q.value.trim();if(t.length<2){out.replaceChildren();return}
+  let found=[];try{found=find(await load(),t).slice(0,30)}catch(e){}
+  if(q.value.trim()!==t)return;
+  const add=n=>{const a=S.active;if(!a.ex.includes(n))a.ex.push(n);setup();save();draw()};
+  out.replaceChildren(...found.map(x=>hit(x,()=>add(x.name))),btn('Tilføj "'+t+'"',()=>add(t),true))};
+ box.append(q,out);return box;
+}
+function draw(){
+ const y=wo.scrollTop,head=el('div'),c=el('b',clock());head.className='wh';c.id='wclock';
+ head.append(btn('Skjul',()=>{small=true;live()},true),c,btn('Afslut',finish));
+ wo.replaceChildren(head,el('h2',S.active.plan||'Tom træning'),...S.active.ex.map(exercise),adder());wo.scrollTop=y;
+}
+function finish(){
+ const a=S.active,list=(S.train[a.day]||[]).filter(x=>Object.values(a.rows).flat().some(r=>r.id===x.id));
+ const before=Object.keys(S.train).filter(d=>d<a.day).flatMap(d=>S.train[d]);
+ const records=[...new Set(list.map(x=>x.name))].filter(n=>{const old=before.filter(x=>x.name===n);return old.length&&Math.max(...list.filter(x=>x.name===n).map(x=>x.kg))>Math.max(...old.map(x=>x.kg))});
+ const sum=el('div');sum.className='card';
+ [['Tid',clock()],['Sæt udført',list.length],['Løftet i alt',Math.round(list.reduce((t,x)=>t+x.kg*x.reps,0))+' kg'],['Vægtrekorder',records.join(', ')||'Ingen denne gang']].forEach(([k,v])=>{const d=el('div');d.className='item';d.append(el('span',k),el('strong',v));sum.append(d)});
+ delete S.active;until=0;save();rest.hidden=resume.hidden=true;
+ wo.replaceChildren(el('h2','Godt klaret'),sum,btn('Færdig',()=>{wo.hidden=true;document.body.style.overflow='';render();training()}));wo.scrollTop=0;
+}
+live=()=>{
+ $('live').hidden=true;document.body.classList.remove('working');
+ const on=!!S.active;resume.hidden=!(on&&small);wo.hidden=!on||small;document.body.style.overflow=wo.hidden?'':'hidden';
+ if(!on)return;setup();save();draw();
+};
+start=plan=>{S.active={plan,start:Date.now()};small=false;$('date').value=iso(new Date());save();render();training();live()};
+resume.onclick=()=>{small=false;live()};
+setInterval(()=>{
+ if(S.active&&$('wclock'))$('wclock').textContent=clock();
+ const left=Math.ceil((until-Date.now())/1000);rest.hidden=!(S.active&&!small&&left>0);
+ if(!rest.hidden)$('rt').textContent='Pause '+mmss(left);
+},500);
+const rt=el('b');rt.id='rt';
+const adj=v=>()=>{until+=v*1000;S.rest=Math.max(15,(S.rest||90)+v);save()};
+rest.append(btn('−15',adj(-15),true),rt,btn('+15',adj(15),true),btn('Spring over',()=>{until=0;rest.hidden=true}));
+live();
+})();
+</script>
+<style>
+#week{height:auto;gap:4px}
+#week div{cursor:pointer;border-radius:12px;padding:6px 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
+#week i{width:8px}
+#week em{font-style:normal;font-size:.95rem}
+#week .on{background:var(--field)}
+.meal{align-items:center;background:var(--field);border-radius:12px;padding:6px 6px 6px 12px;color:var(--ink)}
+.meal span:first-child{flex:1}
+.meal span{margin-right:8px}
+.plus{width:36px;min-height:36px;padding:0;font-size:1.3rem;flex:none}
+#fab{position:fixed;right:18px;bottom:calc(98px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;font-size:2rem;background:var(--ink);color:#000;z-index:8;box-shadow:0 6px 24px #000c}
+#sheet{position:fixed;inset:0;z-index:15;background:#000;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 14px 120px}
+#sheet>*{max-width:30rem;margin-left:auto;margin-right:auto}
+#msg{position:fixed;left:14px;right:14px;bottom:calc(172px + env(safe-area-inset-bottom));z-index:25;background:#2c2c33;border-radius:14px;padding:12px;margin:0;text-align:center}
+#msg:empty{display:none}
+</style>
+<script>
+(()=>{
+const food=$('food'),sheet=el('div'),fab=el('button','+'),close=el('button','Luk'),card=$('add').closest('.card'),msg=$('msg');
+sheet.id='sheet';sheet.hidden=true;fab.id='fab';fab.setAttribute('aria-label','Tilføj mad');close.className='sec';close.style.display='block';
+sheet.append(close,card);food.append(fab,sheet);document.body.append(msg);
+const shut=()=>{sheet.hidden=true;document.body.style.overflow=''};
+openFood=m=>{if(m)$('meal').value=m;sheet.hidden=false;document.body.style.overflow='hidden';sheet.scrollTop=0};
+fab.onclick=()=>{const h=new Date().getHours();openFood(h<11?'Morgenmad':h<15?'Frokost':h<21?'Aftensmad':'Snacks')};
+close.onclick=shut;
+$('add').addEventListener('click',()=>{if(msg.textContent.endsWith('tilføjet.'))shut()});
+let t;new MutationObserver(()=>{clearTimeout(t);if(msg.textContent)t=setTimeout(()=>msg.textContent='',3000)}).observe(msg,{childList:true});
+['tt','tu'].forEach(i=>$(i).addEventListener('click',shut));
+render();
 })();
 </script>
 </body></html>
