@@ -54,14 +54,14 @@ button{touch-action:manipulation}
 <div class="row"><button class="sec" id="yday">Kopier gårsdagen</button></div>
 <h2>Tilføj mad</h2>
 <div class="row"><input id="bq" type="search" autocomplete="off" placeholder="Søg råvare, fx mel" aria-label="Søg råvare"></div>
-<div id="bh"></div><p id="bi" style="font-weight:600"></p>
+<div id="bh"></div><div class="row"><button class="sec" id="shop">Søg i butiksvarer</button></div><div id="sh"></div><p id="bi" style="font-weight:600"></p>
 <div class="row"><label>Tag et billede af stregkoden<input type="file" id="photo" accept="image/*" capture="environment"></label></div>
 <div class="row"><input id="code" inputmode="numeric" placeholder="Eller skriv stregkoden" aria-label="Stregkode"><button id="find">Slå op</button></div>
 <div class="row"><select id="saved" aria-label="Gemte fødevarer"></select></div>
 <div class="row"><label>Navn<input id="name"></label></div>
 <div class="row"><label>Mængde<input id="g" inputmode="decimal" value="100"></label><label>Mål<select id="u"><option value="g">gram</option><option value="ml">ml</option><option value="tsk">teske</option><option value="spsk">spiseske</option><option value="dl">dl</option><option value="cup">cup</option><option value="stk">stk</option><option value="skive">skive</option><option value="scoop">scoop</option></select></label><label>Gram pr. mål<input id="gp" inputmode="decimal" value="1"></label></div>
 <p style="margin:4px 0;color:var(--mute)">Næringsindhold pr. 100 g:</p>
-<div class="row"><label>kcal<input id="c" inputmode="decimal"></label><label>Protein<input id="p" inputmode="decimal"></label><label>Kulhydrat<input id="k" inputmode="decimal"></label><label>Fedt<input id="f" inputmode="decimal"></label></div>
+<div class="row"><label>kcal<input id="c" inputmode="decimal"></label><label>Protein<input id="p" inputmode="decimal"></label><label>Kulhydrat<input id="k" inputmode="decimal"></label><label>Fedt<input id="f" inputmode="decimal"></label><label>Fiber<input id="fi" inputmode="decimal"></label></div>
 <div class="row"><select id="meal" aria-label="Måltid"><option>Morgenmad</option><option>Frokost</option><option>Aftensmad</option><option>Snacks</option></select></div>
 <div class="row"><button id="add">Tilføj</button></div>
 <p id="msg" role="status"></p>
@@ -134,7 +134,7 @@ const BASE={'Hvedemel':[364,10,76,1,125],'Rugmel':[340,9,74,2,105],'Mandelmel':[
 let cup=0;const PER={tsk:48,spsk:16,dl:2.4,cup:1};
 $('bq').oninput=()=>{const q=$('bq').value.trim().toLowerCase();$('bi').textContent='';
  const hit=q?Object.keys(BASE).filter(n=>n.toLowerCase().includes(q)):[];
- $('bh').replaceChildren(...hit.map(n=>{const b=el('button',n);b.className='sec';b.style.marginBottom='6px';b.onclick=()=>{const v=BASE[n];cup=v[4];$('name').value=n;K.forEach((k,i)=>$(k).value=v[i]);$('u').value='cup';$('g').value=1;$('gp').value=cup;$('bh').replaceChildren();$('bq').value=n;$('bi').textContent='1 cup '+n.toLowerCase()+' er ca. '+cup+' g og '+Math.round(v[0]*cup/100)+' kcal.'};return b}));
+ $('bh').replaceChildren(...hit.map(n=>{const b=el('button',n);b.className='sec';b.style.marginBottom='6px';b.onclick=()=>{const v=BASE[n];cup=v[4];$('fi').value={'Hvedemel':2.7,'Rugmel':14,'Mandelmel':11,'Havregryn':10,'Kakaopulver':33,'Ris, rå':1.3,'Pasta, rå':3,'Peanutbutter':6,'Brun farin':0}[n]??0;$('name').value=n;K.forEach((k,i)=>$(k).value=v[i]);$('u').value='cup';$('g').value=1;$('gp').value=cup;$('bh').replaceChildren();$('bq').value=n;$('bi').textContent='1 cup '+n.toLowerCase()+' er ca. '+cup+' g og '+Math.round(v[0]*cup/100)+' kcal.'};return b}));
  if(q&&!hit.length)$('bh').append(el('p','Ikke på listen. Skriv tallene ind selv.'))};
 ['name','saved','find','photo'].forEach(i=>$(i).addEventListener(i==='find'?'click':'change',()=>{cup=0;$('bi').textContent=''}));
 function copy(items,offset){
@@ -143,10 +143,10 @@ function copy(items,offset){
 $('yday').onclick=()=>{const d=new Date($('date').value+'T12:00');d.setDate(d.getDate()-1);const list=S.days[iso(d)]||[];
  if(!list.length){$('msg').textContent='Der er intet logget dagen før.';return}copy(list,0)};
 $('u').onchange=()=>{const u=$('u').value;$('gp').value=cup&&PER[u]?Math.round(cup/PER[u]*10)/10:GRAMS[u];$('g').value=u==='g'||u==='ml'?100:1};
-$('saved').onchange=e=>{const n=e.target.value,x=S.foods[n];if(!x)return;$('name').value=n;K.forEach(k=>$(k).value=x[k]);$('g').value=x.amt??x.g;$('u').value=x.unit||'g';$('gp').value=x.gp||1;e.target.value=n};
+$('saved').onchange=e=>{const n=e.target.value,x=S.foods[n];if(!x)return;$('name').value=n;K.forEach(k=>$(k).value=x[k]);$('fi').value=x.fi||'';$('g').value=x.amt??x.g;$('u').value=x.unit||'g';$('gp').value=x.gp||1;e.target.value=n};
 $('add').onclick=()=>{const name=$('name').value.trim(),amt=num('g'),unit=$('u').value,gp=num('gp'),g=Math.round(amt*gp*10)/10;if(!name||!g){$('msg').textContent='Skriv navn, mængde og gram pr. mål.';return}
- const x={g,amt,unit,gp};K.forEach(n=>x[n]=num(n));S.foods[name]=x;(S.days[$('date').value]??=[]).push({name,...x,meal:$('meal').value});save();
- ['name',...K].forEach(i=>$(i).value='');$('g').value=100;$('u').value='g';$('gp').value=1;$('msg').textContent=name+' er tilføjet.';render()};
+ const x={g,amt,unit,gp};K.forEach(n=>x[n]=num(n));x.fi=num('fi');S.foods[name]=x;(S.days[$('date').value]??=[]).push({name,...x,meal:$('meal').value});save();
+ ['name','fi',...K].forEach(i=>$(i).value='');$('g').value=100;$('u').value='g';$('gp').value=1;$('msg').textContent=name+' er tilføjet.';render()};
 $('goal').onclick=()=>{K.forEach(n=>S.goal[n]=num('m'+n));save();render();$('msg').textContent='Mål gemt.'};
 const step=n=>{const d=new Date($('date').value+'T12:00');d.setDate(d.getDate()+n);$('date').value=iso(d);render()};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
@@ -155,7 +155,7 @@ $('exp').onclick=()=>{$('bk').value=JSON.stringify(S);$('bk').select()};
 $('imp').onclick=()=>{try{const d=JSON.parse($('bk').value);if(!d.goal||!d.foods||!d.days)throw 0;S=d;save();render();$('msg').textContent='Data gendannet.'}catch(e){$('msg').textContent='Teksten er ikke en gyldig backup.'}};
 async function lookup(code){
  if(!code)return;$('msg').textContent='Slår op…';
- ['name','c','p','k','f'].forEach(i=>$(i).value='');
+ ['name','c','p','k','f','fi'].forEach(i=>$(i).value='');
  try{
   const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,nutriments');
   const j=await r.json();
@@ -163,7 +163,7 @@ async function lookup(code){
   const n=j.product.nutriments||{};
   $('name').value=j.product.product_name||'';
   const map={c:'energy-kcal_100g',p:'proteins_100g',k:'carbohydrates_100g',f:'fat_100g'};
-  let missing=false;
+  let missing=false;$('fi').value=n.fiber_100g===undefined?'':Math.round(n.fiber_100g*10)/10;
   K.forEach(i=>{const v=n[map[i]];if(v===undefined)missing=true;else $(i).value=Math.round(v*10)/10});
   $('msg').textContent=missing?'Nogle tal mangler. Tjek emballagen.':'Fundet. Tjek tallene, ret gram og tryk Tilføj.';
  }catch(e){$('msg').textContent='Opslaget mislykkedes. Tjek din forbindelse.'}
@@ -215,11 +215,12 @@ function training(){
 $('addset').onclick=()=>{const name=$('ex').value.trim(),reps=Math.round(num('reps'));if(!name||!reps){$('tmsg').textContent='Skriv en øvelse og antal reps.';return}
  S.train??={};(S.train[$('date').value]??=[]).push({name,kg:num('kg'),reps,plan:S.active?.plan||undefined});save();$('tmsg').textContent='Sæt tilføjet.';training()};
 const DB='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/';
-const DA={'bænkpres':'bench press','skrå':'incline','dødløft':'deadlift','squat':'squat','skulderpres':'shoulder press','roning':'row','armbøjning':'pushup','armstræk':'pushup','mavebøj':'crunch','planke':'plank','udfald':'lunge','benpres':'leg press','nedtræk':'pulldown','håndvægt':'dumbbell','stang':'barbell','kabel':'cable','sidehæv':'lateral raise','lægge':'calf','hofteløft':'hip thrust','pullup':'pullup','bryst':'chest','ryg':'back','skulder':'shoulder','biceps':'curl','triceps':'triceps','mave':'ab','baller':'glute','baglår':'hamstring','forlår':'quadriceps','ben':'leg','underarm':'wrist','maskine':'machine','reb':'rope','siddende':'seated','stående':'standing','liggende':'lying','fly':'fly','krøl':'curl','pres':'press','stræk':'extension','nakke':'neck','trapez':'shrug'};
+const DA={'skulderpress':'shoulder press','bænkpress':'bench press','maskine':'maskine','kabel':'kabel','håndvægt':'håndvægt','stang':'stang','bænkpres':'bench press','skrå':'incline','dødløft':'deadlift','squat':'squat','skulderpres':'shoulder press','roning':'row','armbøjning':'pushup','armstræk':'pushup','mavebøj':'crunch','planke':'plank','udfald':'lunge','benpres':'leg press','nedtræk':'pulldown','sidehæv':'lateral raise','lægge':'calf','hofteløft':'hip thrust','pullup':'pullup','bryst':'chest','ryg':'back','skulder':'shoulder','biceps':'curl','triceps':'triceps','mave':'ab','baller':'glute','baglår':'hamstring','forlår':'quadriceps','ben':'leg','underarm':'wrist','reb':'rope','siddende':'seated','stående':'standing','liggende':'lying','fly':'fly','krøl':'curl','pres':'press','stræk':'extension','nakke':'neck','trapez':'shrug'};
 let all,timer;
+const extra=[['Shoulder Press','shoulders','triceps'],['Bench Press','chest','triceps'],['Incline Press','chest','shoulders'],['Row','middle back','biceps'],['Curl','biceps','forearms'],['Triceps Extension','triceps'],['Lateral Raise','shoulders'],['Squat','quadriceps','glutes'],['Deadlift','hamstrings','glutes']].flatMap(([n,p,q])=>['Maskine','Kabel','Håndvægt','Stang'].map(e=>({name:n+' ('+e+')',primaryMuscles:[p],secondaryMuscles:q?[q]:[],images:[]})));
 /* korte ord oversættes kun som hele ord, så fx "bench" ikke læses som "ben" */
 const tr=t=>t.split(/\s+/).map(w=>{if(DA[w])return DA[w];for(const[a,b] of Object.entries(DA))if(a.length>5)w=w.replace(a,' '+b+' ');return w}).join(' ');
-const load=()=>all??=fetch(DB+'dist/exercises.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{all=null;throw e});
+const load=()=>all??=fetch(DB+'dist/exercises.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>extra.concat(d)).catch(e=>{all=null;throw e});
 const clean=t=>t.toLowerCase().replace(/[-\s]/g,'');
 function show(x){
  $('ex').value=x.name;$('hits').replaceChildren();$('demo').hidden=false;
@@ -468,6 +469,25 @@ live=()=>{oldLive();screen_(!!S.active)};
 const icons={tm:'<path d="M7 3v8M4 3v5a3 3 0 006 0V3M7 11v10M17 21V3c-3 2-4 6-3 10h3"/>',tt:'<path d="M6 6v12M3 9v6M18 6v12M21 9v6M6 12h12"/>',tu:'<circle cx="12" cy="5" r="2.5"/><path d="M4 10l5 1v4l-2 6M20 10l-5 1v4l2 6M9 11h6"/>'};
 Object.entries(icons).forEach(([i,p])=>$(i).insertAdjacentHTML('afterbegin',`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${p}</svg>`));
 render();training();live();
+})();
+</script>
+<script>
+(()=>{
+const info_=el('div');$('bars').after(info_);info_.style.cssText='margin-top:10px;font-size:.85rem';
+const old=render;
+render=()=>{old();info_.textContent='Fiber: '+Math.round((S.days[$('date').value]||[]).reduce((t,x)=>t+(x.fi||0)*x.g/100,0))+' g'};
+$('shop').onclick=async()=>{
+ const q=$('bq').value.trim(),out=$('sh');if(q.length<2){out.replaceChildren(el('p','Skriv en vare i søgefeltet først.'));return}
+ out.replaceChildren(el('p','Søger…'));
+ try{const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=40&tagtype_0=countries&tag_contains_0=contains&tag_0=denmark&fields=product_name,brands,nutriments&search_terms='+encodeURIComponent(q));
+  if(!r.ok)throw 0;
+  const list=(await r.json()).products.filter(p=>p.product_name&&p.nutriments?.['energy-kcal_100g']!==undefined);
+  out.replaceChildren(...list.map(p=>{const n=p.nutriments,label=p.product_name+(p.brands?', '+p.brands.split(',')[0]:''),b=el('button',label+' ('+Math.round(n['energy-kcal_100g'])+' kcal/100 g)');b.className='sec';b.style.marginBottom='6px';
+   b.onclick=()=>{$('name').value=label;Object.entries({c:'energy-kcal',p:'proteins',k:'carbohydrates',f:'fat',fi:'fiber'}).forEach(([i,key])=>{const v=n[key+'_100g'];$(i).value=v===undefined?'':Math.round(v*10)/10});$('u').value='g';$('gp').value=1;$('g').value=100;out.replaceChildren();$('name').scrollIntoView()};return b}));
+  if(!list.length)out.append(el('p','Ingen varer fundet. Prøv et andet ord.'));
+ }catch(e){out.replaceChildren(el('p','Søgningen mislykkedes. Vent et øjeblik, og prøv igen.'))}
+};
+render();
 })();
 </script>
 </body></html>
