@@ -217,17 +217,20 @@ $('addset').onclick=()=>{const name=$('ex').value.trim(),reps=Math.round(num('re
 const DB='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/';
 const DA={'skulderpress':'shoulder press','bænkpress':'bench press','maskine':'maskine','kabel':'kabel','håndvægt':'håndvægt','stang':'stang','bænkpres':'bench press','skrå':'incline','dødløft':'deadlift','squat':'squat','skulderpres':'shoulder press','roning':'row','armbøjning':'pushup','armstræk':'pushup','mavebøj':'crunch','planke':'plank','udfald':'lunge','benpres':'leg press','nedtræk':'pulldown','sidehæv':'lateral raise','lægge':'calf','hofteløft':'hip thrust','pullup':'pullup','bryst':'chest','ryg':'back','skulder':'shoulder','biceps':'curl','triceps':'triceps','mave':'ab','baller':'glute','baglår':'hamstring','forlår':'quadriceps','ben':'leg','underarm':'wrist','reb':'rope','siddende':'seated','stående':'standing','liggende':'lying','fly':'fly','krøl':'curl','pres':'press','stræk':'extension','nakke':'neck','trapez':'shrug'};
 let all,timer;
-const extra=[['Shoulder Press','shoulders','triceps'],['Bench Press','chest','triceps'],['Incline Press','chest','shoulders'],['Row','middle back','biceps'],['Curl','biceps','forearms'],['Triceps Extension','triceps'],['Lateral Raise','shoulders'],['Squat','quadriceps','glutes'],['Deadlift','hamstrings','glutes']].flatMap(([n,p,q])=>['Maskine','Kabel','Håndvægt','Stang'].map(e=>({name:n+' ('+e+')',primaryMuscles:[p],secondaryMuscles:q?[q]:[],images:[]})));
+const M='Maskine',Ka='Kabel',H='Håndvægt',St='Stang';
+const extra=[['Shoulder Press','shoulders','triceps'],['Bench Press','chest','triceps'],['Incline Press','chest','shoulders'],['Decline Press','chest','triceps'],['Row','middle back','biceps'],['Curl','biceps','forearms'],['Preacher Curl','biceps'],['Hammer Curl','biceps','forearms',[Ka,H]],['Triceps Extension','triceps'],['Overhead Triceps Extension','triceps','',[Ka,H,M]],['Triceps Pushdown','triceps','',[Ka,M]],['Lateral Raise','shoulders','',[M,Ka,H]],['Front Raise','shoulders','',[Ka,H,St]],['Rear Delt Fly','shoulders','middle back',[M,Ka,H]],['Chest Fly','chest','shoulders',[M,Ka,H]],['Incline Chest Fly','chest','shoulders',[M,Ka,H]],['Lat Pulldown','lats','biceps',[M,Ka]],['Pullover','lats','chest',[M,Ka,H]],['Shrug','traps'],['Squat','quadriceps','glutes'],['Lunge','quadriceps','glutes',[M,H,St]],['Deadlift','hamstrings','glutes'],['Romanian Deadlift','hamstrings','glutes'],['Leg Press','quadriceps','glutes',[M]],['Leg Extension','quadriceps','',[M,Ka]],['Leg Curl','hamstrings','',[M,Ka]],['Hip Thrust','glutes','hamstrings',[M,H,St]],['Calf Raise','calves','',[M,H,St]],['Hip Abduction','abductors','glutes',[M,Ka]],['Hip Adduction','adductors','',[M,Ka]],['Crunch','abdominals','',[M,Ka]]]
+.flatMap(([n,p,q,eq])=>(eq||[M,Ka,H,St]).map(e=>({name:n+' ('+e+')',primaryMuscles:[p],secondaryMuscles:q?[q]:[],images:[]})));
+const hay=x=>clean(x.name+' '+x.primaryMuscles.join(' ')+' '+(x.equipment||''));
 /* korte ord oversættes kun som hele ord, så fx "bench" ikke læses som "ben" */
 const tr=t=>t.split(/\s+/).map(w=>{if(DA[w])return DA[w];for(const[a,b] of Object.entries(DA))if(a.length>5)w=w.replace(a,' '+b+' ');return w}).join(' ');
 const load=()=>all??=fetch(DB+'dist/exercises.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>extra.concat(d)).catch(e=>{all=null;throw e});
-const clean=t=>t.toLowerCase().replace(/[-\s]/g,'');
+const clean=t=>t.toLowerCase().replace(/fl(ys|y's|y’s|yes|ies)\b/g,'fly').replace(/['’\-\s]/g,'');
 function show(x){
  $('ex').value=x.name;$('hits').replaceChildren();$('demo').hidden=false;
  $('pic').src=thumb(x);$('pic').alt='Trænede muskler ved '+x.name;
  $('cap').textContent='Mørkeblå: '+x.primaryMuscles.map(m=>NAMES[m]).join(', ')+(x.secondaryMuscles.length?'. Lyseblå: '+x.secondaryMuscles.map(m=>NAMES[m]).join(', '):'');training();
 }
-let open='';
+let open='',editPlan;
 function plans(){
  S.plans??={};
  const names=Object.keys(S.plans).sort();
@@ -235,6 +238,7 @@ function plans(){
   const box=el('div'),head=el('button',n+' ('+S.plans[n].length+' øvelser)');head.className='sec';head.style.marginBottom='8px';head.onclick=()=>{open=open===n?'':n;plans()};box.append(head);
   if(open===n){
    const go=el('button','Start træning');go.style.marginBottom='8px';go.onclick=()=>start(n);box.append(go);
+   const ed=el('button','Rediger plan');ed.className='sec';ed.style.margin='0 0 8px 8px';ed.onclick=()=>editPlan(n);box.append(ed);
    S.plans[n].forEach(e=>box.append(card(e)));
    const del=el('button','Slet planen');del.className='sec';del.style.marginBottom='12px';
    del.onclick=()=>{if(del.textContent==='Slet planen'){del.textContent='Tryk igen for at slette';return}delete S.plans[n];save();plans()};box.append(del)}
@@ -252,7 +256,7 @@ $('ex').oninput=async()=>{
  q=tr(q);
  const words=q.split(/\s+/).filter(Boolean).map(clean);
  try{const d=await load();
-  const found=d.filter(x=>words.every(w=>clean(x.name).includes(w))).slice(0,50);
+  const found=d.filter(x=>words.every(w=>hay(x).includes(w))).slice(0,50);
   $('hits').replaceChildren(...found.map(x=>{const b=el('button',x.name);b.className='sec';b.style.marginBottom='6px';b.onclick=()=>show(x);return b}));
   if(!found.length)$('hits').append(el('p','Ingen match. Prøv et engelsk navn, eller log den med dit eget navn.'));
  }catch(e){$('tmsg').textContent='Øvelserne kunne ikke hentes. Tjek din forbindelse.'}
@@ -367,23 +371,24 @@ show(log);
 <script>
 (()=>{
 const open_=el('button','+ Ny plan'),box=el('div'),name=el('input'),q=el('input'),hits=el('div'),chosen=el('div'),ok=el('button','Gem plan'),msg=el('p');
-let picked=[];box.hidden=true;open_.className='sec';open_.style.margin='0 0 10px';
+let picked=[],editing='';box.hidden=true;open_.className='sec';open_.style.margin='0 0 10px';
 name.placeholder='Plannavn, fx Overkrop';q.placeholder='Søg øvelse, fx curl';name.setAttribute('aria-label','Plannavn');q.setAttribute('aria-label','Søg øvelse');name.style.marginBottom=q.style.marginBottom='8px';msg.setAttribute('role','status');
-const draw=()=>chosen.replaceChildren(...picked.map((n,i)=>{const d=el('div'),b=el('button','×');d.className='item';b.className='sec';b.setAttribute('aria-label','Fjern '+n);b.onclick=()=>{picked.splice(i,1);draw()};d.append(el('span',n),b);return d}));
+const draw=()=>chosen.replaceChildren(...picked.map((n,i)=>{const d=el('div'),b=el('button','×');d.className='item';b.className='sec';b.setAttribute('aria-label','Fjern '+n);b.onclick=()=>{picked.splice(i,1);draw()};const up=el('button','↑');up.className='sec';up.setAttribute('aria-label','Flyt '+n+' op');up.disabled=!i;up.onclick=()=>{picked.splice(i-1,0,...picked.splice(i,1));draw()};d.append(el('span',n),up,b);return d}));
 const add=n=>{if(!picked.includes(n))picked.push(n);q.value='';hits.replaceChildren();draw()};
 const option=(t,n)=>{const b=el('button',t);b.className='sec';b.style.marginBottom='6px';b.onclick=()=>add(n);return b};
 q.oninput=async()=>{
  const raw=q.value.trim();let t=raw.toLowerCase();if(t.length<2){hits.replaceChildren();return}
  t=tr(t);
  const words=t.split(/\s+/).filter(Boolean).map(clean);
- let found=[];try{found=(await load()).filter(x=>words.every(w=>clean(x.name).includes(w))).slice(0,50)}catch(e){}
+ let found=[];try{found=(await load()).filter(x=>words.every(w=>hay(x).includes(w))).slice(0,50)}catch(e){}
  if(q.value.trim()!==raw)return;
  hits.replaceChildren(...found.map(x=>option(x.name,x.name)),option('Tilføj "'+raw+'" som egen øvelse',raw));
 };
 ok.onclick=()=>{const n=name.value.trim();if(!n||!picked.length){msg.textContent='Giv planen et navn, og vælg mindst én øvelse.';return}
- S.plans??={};if(S.plans[n]){msg.textContent='Du har allerede en plan med det navn.';return}
- S.plans[n]=picked;save();picked=[];name.value='';msg.textContent='';draw();box.hidden=true;open=n;plans()};
-open_.onclick=()=>{box.hidden=!box.hidden;plans()};
+ S.plans??={};if(S.plans[n]&&n!==editing){msg.textContent='Du har allerede en plan med det navn.';return}
+ if(editing&&editing!==n)delete S.plans[editing];editing='';S.plans[n]=picked;save();picked=[];name.value='';msg.textContent='';draw();box.hidden=true;open=n;plans()};
+open_.onclick=()=>{if(editing){editing='';picked=[];name.value='';draw()}box.hidden=!box.hidden;msg.textContent='';plans()};
+editPlan=n=>{editing=n;picked=[...S.plans[n]];name.value=n;msg.textContent='Tilføj, fjern eller flyt øvelser, og tryk Gem plan.';draw();box.hidden=false;box.scrollIntoView()};
 box.append(name,q,hits,chosen,ok,msg);
 $('plans').before(open_,box);
 })();
