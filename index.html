@@ -220,6 +220,13 @@ let all,timer;
 const M='Maskine',Ka='Kabel',H='Håndvægt',St='Stang';
 const extra=[['Shoulder Press','shoulders','triceps'],['Bench Press','chest','triceps'],['Incline Press','chest','shoulders'],['Decline Press','chest','triceps'],['Row','middle back','biceps'],['Curl','biceps','forearms'],['Preacher Curl','biceps'],['Hammer Curl','biceps','forearms',[Ka,H]],['Triceps Extension','triceps'],['Overhead Triceps Extension','triceps','',[Ka,H,M]],['Triceps Pushdown','triceps','',[Ka,M]],['Lateral Raise','shoulders','',[M,Ka,H]],['Front Raise','shoulders','',[Ka,H,St]],['Rear Delt Fly','shoulders','middle back',[M,Ka,H]],['Chest Fly','chest','shoulders',[M,Ka,H]],['Incline Chest Fly','chest','shoulders',[M,Ka,H]],['Lat Pulldown','lats','biceps',[M,Ka]],['Pullover','lats','chest',[M,Ka,H]],['Shrug','traps'],['Squat','quadriceps','glutes'],['Lunge','quadriceps','glutes',[M,H,St]],['Deadlift','hamstrings','glutes'],['Romanian Deadlift','hamstrings','glutes'],['Leg Press','quadriceps','glutes',[M]],['Leg Extension','quadriceps','',[M,Ka]],['Leg Curl','hamstrings','',[M,Ka]],['Hip Thrust','glutes','hamstrings',[M,H,St]],['Calf Raise','calves','',[M,H,St]],['Hip Abduction','abductors','glutes',[M,Ka]],['Hip Adduction','adductors','',[M,Ka]],['Crunch','abdominals','',[M,Ka]]]
 .flatMap(([n,p,q,eq])=>(eq||[M,Ka,H,St]).map(e=>({name:n+' ('+e+')',primaryMuscles:[p],secondaryMuscles:q?[q]:[],images:[]})));
+const MUS={bryst:['chest'],skulder:['shoulders'],skuldre:['shoulders'],ryg:['lats','middle back','lower back'],biceps:['biceps'],triceps:['triceps'],mave:['abdominals'],baller:['glutes'],'baglår':['hamstrings'],'forlår':['quadriceps'],ben:['quadriceps','hamstrings','glutes','calves'],'lægge':['calves'],lats:['lats'],'lænd':['lower back'],trapez:['traps'],nakke:['neck'],underarme:['forearms'],'inderlår':['adductors'],yderhofte:['abductors']};
+function find(d,raw){
+ const q=raw.trim().toLowerCase(),m=MUS[q]||(NAMES[q]&&[q]);
+ if(m){const r=x=>x.primaryMuscles.some(a=>m.includes(a))?0:x.secondaryMuscles.some(a=>m.includes(a))?1:2;return d.filter(x=>r(x)<2).sort((a,b)=>r(a)-r(b))}
+ const words=tr(q).split(/\s+/).filter(Boolean).map(clean);return d.filter(x=>words.every(w=>hay(x).includes(w)));
+}
+function hit(x,fn){const b=el('button'),i=el('img');b.className='sec';b.style.cssText='display:flex;gap:10px;align-items:center;text-align:left;margin-bottom:6px';i.src=thumb(x);i.alt='';i.width=64;b.append(i,el('span',x.name));b.onclick=fn;return b}
 const hay=x=>clean(x.name+' '+x.primaryMuscles.join(' ')+' '+(x.equipment||''));
 /* korte ord oversættes kun som hele ord, så fx "bench" ikke læses som "ben" */
 const tr=t=>t.split(/\s+/).map(w=>{if(DA[w])return DA[w];for(const[a,b] of Object.entries(DA))if(a.length>5)w=w.replace(a,' '+b+' ');return w}).join(' ');
@@ -256,8 +263,8 @@ $('ex').oninput=async()=>{
  q=tr(q);
  const words=q.split(/\s+/).filter(Boolean).map(clean);
  try{const d=await load();
-  const found=d.filter(x=>words.every(w=>hay(x).includes(w))).slice(0,50);
-  $('hits').replaceChildren(...found.map(x=>{const b=el('button',x.name);b.className='sec';b.style.marginBottom='6px';b.onclick=()=>show(x);return b}));
+  const found=find(d,$('ex').value).slice(0,50);
+  $('hits').replaceChildren(...found.map(x=>hit(x,()=>show(x))));
   if(!found.length)$('hits').append(el('p','Ingen match. Prøv et engelsk navn, eller log den med dit eget navn.'));
  }catch(e){$('tmsg').textContent='Øvelserne kunne ikke hentes. Tjek din forbindelse.'}
 };
@@ -380,9 +387,9 @@ q.oninput=async()=>{
  const raw=q.value.trim();let t=raw.toLowerCase();if(t.length<2){hits.replaceChildren();return}
  t=tr(t);
  const words=t.split(/\s+/).filter(Boolean).map(clean);
- let found=[];try{found=(await load()).filter(x=>words.every(w=>hay(x).includes(w))).slice(0,50)}catch(e){}
+ let found=[];try{found=find(await load(),raw).slice(0,50)}catch(e){}
  if(q.value.trim()!==raw)return;
- hits.replaceChildren(...found.map(x=>option(x.name,x.name)),option('Tilføj "'+raw+'" som egen øvelse',raw));
+ hits.replaceChildren(...found.map(x=>hit(x,()=>add(x.name))),option('Tilføj "'+raw+'" som egen øvelse',raw));
 };
 ok.onclick=()=>{const n=name.value.trim();if(!n||!picked.length){msg.textContent='Giv planen et navn, og vælg mindst én øvelse.';return}
  S.plans??={};if(S.plans[n]&&n!==editing){msg.textContent='Du har allerede en plan med det navn.';return}
@@ -493,6 +500,32 @@ $('shop').onclick=async()=>{
  }catch(e){out.replaceChildren(el('p','Søgningen mislykkedes. Vent et øjeblik, og prøv igen.'))}
 };
 render();
+})();
+</script>
+<script>
+(()=>{
+const T='dur="2.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines=".4 0 .6 1;.4 0 .6 1"';
+const G='#6b6b73',B='#2f7df6',LB='#a9cbff';
+const line=(a,w,c,b)=>[[w+3,'#000'],[w,c]].map(([sw,col])=>`<path d="${a}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${b?`<animate attributeName="d" values="${a};${b};${a}" ${T}/>`:''}</path>`).join('');
+const move=(x1,y1,x2,y2,r,fill)=>`<circle cx="${x1}" cy="${y1}" r="${r}" fill="${fill}" stroke="#000" stroke-width="2"><animate attributeName="cx" values="${x1};${x2};${x1}" ${T}/><animate attributeName="cy" values="${y1};${y2};${y1}" ${T}/></circle>`;
+const wrap=body=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260"><path d="M30 248H210" stroke="#3a3a41" stroke-width="3"/>${body}</svg>`);
+const squat=()=>wrap(
+ line('M110 235L130 237',12,G)+line('M112 180L110 232',20,G,'M150 190L110 232')+
+ line('M110 128L112 70',36,G,'M95 185L135 137')+move(105,128,90,187,19,LB)+
+ line('M110 130L112 180',29,B,'M97 184L150 190')+
+ move(115,38,153,108,17,G)+move(100,68,122,132,20,'#26262b')+move(100,68,122,132,5,'#aaa')+
+ line('M112 74L92 104L101 70',13,G,'M135 140L111 165L122 134'));
+const curl=()=>wrap(
+ line('M110 235L130 237',12,G)+line('M112 180L110 232',20,G)+line('M110 130L112 180',27,G)+line('M110 126L112 70',36,G)+
+ `<circle cx="115" cy="36" r="17" fill="${G}" stroke="#000" stroke-width="2"/>`+
+ line('M112 72L113 116',19,B)+
+ `<g>${line('M113 116L117 158',14,LB)}<circle cx="118" cy="164" r="13" fill="#26262b" stroke="#aaa" stroke-width="3"/><animateTransform attributeName="transform" type="rotate" values="0 113 116;-135 113 116;0 113 116" ${T}/></g>`);
+const oldShow=show;
+show=x=>{oldShow(x);
+ const a=/squat/i.test(x.name)?squat:/curl/i.test(x.name)&&x.primaryMuscles.includes('biceps')?curl:null;
+ if(!a)return;$('pic').src=a();$('pic').alt='Animation af '+x.name;
+};
+window.__anim={squat,curl};
 })();
 </script>
 </body></html>
